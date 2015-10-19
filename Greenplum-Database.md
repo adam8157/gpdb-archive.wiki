@@ -1,0 +1,1 @@
+[Architecture](https://github.com/greenplum-db/docs.wiki.git)
