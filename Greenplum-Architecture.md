@@ -14,6 +14,7 @@ Greenplum Database stores and processes large amounts of data by distributing th
 
 **Figure 1. High-Level Greenplum Database Architecture**
 
+
 The following topics describe the components that make up a Greenplum Database system and how they work together.
 
 Greenplum Master The Greenplum Database master is the entry to the Greenplum Database system, accepting client connections and SQL queries, and distributing work to the segment instances.
