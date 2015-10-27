@@ -12,6 +12,7 @@ Greenplum Database also includes features designed to optimize PostgreSQL for da
 
 Greenplum Database stores and processes large amounts of data by distributing the data and processing workload across several servers or hosts. Greenplum Database is an array of individual databases based upon PostgreSQL 8.2 working together to present a single database image. The master is the entry point to the Greenplum Database system. It is the database instance to which clients connect and submit SQL statements. The master coordinates its work with the other database instances in the system, called segments, which store and process the data.
 
+![HighLevelArch](images/highlevel_arch.jpg)
 **Figure 1. High-Level Greenplum Database Architecture**
 
 
