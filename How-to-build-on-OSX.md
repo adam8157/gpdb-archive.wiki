@@ -6,3 +6,4 @@ Please follow the following steps:
     make sync_tools
     make HOME=`pwd` devel
 
+If you hit issue with **pljava**, just comment it out from the **gpAux/extensions/Makefile**.
