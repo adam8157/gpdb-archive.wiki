@@ -6,7 +6,7 @@ It's highly useful to have PostgreSQL as a remote in your Greenplum repository:
 
 You can then easily do diffs between the upstream:
 
-    git diff pgsql/REL8_2_0 <filename>
+    git diff REL8_2_0 <filename>
 
 ## Minimize diff footprint
 
