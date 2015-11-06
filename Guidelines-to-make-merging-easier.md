@@ -3,6 +3,7 @@ Greenplum is a fork of PostgreSQL. To make it easier to keep it in sync with Pos
 It's highly useful to have PostgreSQL as a remote in your Greenplum repository:
 
     git remote add pgsql git://git.postgresql.org/git/postgresql.git
+    git fetch pgsql
 
 You can then easily do diffs between the upstream:
 
