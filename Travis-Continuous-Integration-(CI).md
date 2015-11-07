@@ -1,3 +1,5 @@
+The Greenplum Database Open Source project has a Travis Continuous Integration (CI) build setup for the *master* branch as well as all *Pull Requests*.  Here is the project's Travis-CI.org page:
+
 Travis CI: https://travis-ci.org/greenplum-db/gpdb
 
 Note(s):
