@@ -1,6 +1,3 @@
-
-***
-
 ### General rules before merging code:
 1. You don't check in until it has been reviewed by someone else.
 1. You don’t check in without adding tests, passing tests, or being verified.
