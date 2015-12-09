@@ -20,7 +20,7 @@ Check that there are no merge commits. You can also do -p or --stat to show more
 This can also be set as the default by adding "rebase = true” under the [pull]
 section of .gitconfig.
 
-**An example of doing merge of pull request (PR)**
+**An example of doing linear merge of pull request (PR)**
 
 Using PR#146 as an example:
 
