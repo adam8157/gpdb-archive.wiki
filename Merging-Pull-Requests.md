@@ -48,4 +48,4 @@ Using PR#146 as an example:
     # finally push the change back.
     git push origin master
 
-At the end, you should see a linear commit history, and no merge.
+At the end, you should see a linear commit history.
