@@ -19,3 +19,33 @@ Check that there are no merge commits. You can also do -p or --stat to show more
 
 This can also be set as the default by adding "rebase = true” under the [pull]
 section of .gitconfig.
+
+**An example of doing merge of pull request (PR)**
+
+Using PR#146 as an example:
+
+    # make sure the local master is matching the latest remote
+    git checkout master
+    git pull --ff-only origin master
+    
+    # get the PR as a local branch
+    git checkout -b andreasscherbaum-readme
+    git pull git://github.com/andreasscherbaum/gpdb.git readme
+    
+    # rebase the PR to latest of master
+    git checkout andreasscherbaum-readme
+    git rebase master
+    
+    # forward only merge the local branch
+    # if found merge conflict, comment in PR to solve the conflict, then restart.
+    git checkout master
+    git merge --ff-only andreasscherbaum-readme
+    
+    # dry-run a push, and make sure no merge conflit
+    git push --dry-run origin master
+    git log d775125..7f4e2b1
+    
+    # finally push the change back.
+    git push origin master
+
+At the end, you should see a linear commit history, and no merge.
