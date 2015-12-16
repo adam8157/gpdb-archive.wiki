@@ -24,6 +24,9 @@ section of .gitconfig.
 
 Using PR#146 as an example:
 
+    # Given 'origin' point to the github GPDB: 
+    #    origin git@github.com:greenplum-db/gpdb.git (fetch)
+    #    origin git@github.com:greenplum-db/gpdb.git (push)
     # make sure the local master is matching the latest remote
     git checkout master
     git pull --ff-only origin master
