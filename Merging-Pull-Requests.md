@@ -20,7 +20,7 @@ Check that there are no merge commits. You can also do -p or --stat to show more
 This can also be set as the default by adding "rebase = true” under the [pull]
 section of .gitconfig.
 
-**An example of doing linear merge of pull request (PR)**
+**An example of doing linear merge of pull request (PR) from contributor**
 
 Using PR#146 as an example:
 
@@ -44,7 +44,7 @@ Using PR#146 as an example:
     git checkout master
     git merge --ff-only andreasscherbaum-readme
     
-    # dry-run a push, and make sure no merge conflit
+    # dry-run a push, and make sure no merge conflict
     git push --dry-run origin master
     git log d775125..7f4e2b1
     
@@ -52,3 +52,18 @@ Using PR#146 as an example:
     git push origin master
 
 At the end, you should see a linear commit history.
+
+**An example of linear merge for committer**
+
+    # try to pull latest from github, and resolve conflicts
+    git checkout master
+    git pull --rebase origin master
+    
+    # dry-run push the pending PR to remote
+    git push --dry-run origin master
+    
+    # verify the dry-run
+    git log <result from above>
+    
+    # finally push the change in.
+    git push origin master
