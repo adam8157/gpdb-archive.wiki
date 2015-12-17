@@ -48,7 +48,7 @@ Using PR#146 as an example:
     git push --dry-run origin master
     git log d775125..7f4e2b1
     
-    # finally push the change back.
+    # finally push the change back
     git push origin master
 
 At the end, you should see a linear commit history.
@@ -65,5 +65,5 @@ At the end, you should see a linear commit history.
     # verify the dry-run
     git log <result from above>
     
-    # finally push the change in.
+    # finally push the change in
     git push origin master
