@@ -1,8 +1,8 @@
 Please follow the following steps:
 
     cd gpAux
-    git submodule init
-    git submodule update
+    make clean
+    make distclean
     make sync_tools
     make HOME=`pwd` devel
 
