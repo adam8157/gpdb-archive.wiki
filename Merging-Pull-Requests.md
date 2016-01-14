@@ -33,7 +33,7 @@ The last line "Closes #265" indicate to github that this commit will automatical
 
 **An example of doing linear merge of pull request (PR) from contributor**
 
-Using PR#268 as an example:
+Using PR#[268](https://github.com/greenplum-db/gpdb/pull/268) as an example:
     
     # create a working directory
     mkdir pr
