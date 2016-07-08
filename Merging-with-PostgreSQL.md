@@ -9,6 +9,10 @@ https://docs.google.com/spreadsheets/d/1dDDDqV4ysVmDHjzLPjZGO6IMJO5DKldbgIZv8x3u
 
 When we start doing the merge, we will update this spreadsheet as we go.
 
+# Status
+
+The current status is that we have merged all of 8.3 (including the final minor release of 8.3.23) into Greenplum. This merge is yet to be part of an official Greenplum release but it is in the master branch.
+
 # Things we can do before we start merging
 
 ##src/backend/nodes
@@ -63,7 +67,7 @@ headers:
       #
 
 These tags were removed in PostgreSQL 9.1, when PostgreSQL migrated to 
-git. I guess the best approach is to take the upstream versions of these 
+Git. I guess the best approach is to take the upstream versions of these 
 tags, so that the next merge will not conflict on the same. Same with 
 copyright notices. Once we catch up with 9.1, the problem will go away.
 
@@ -91,7 +95,7 @@ Every place where a buffer is accessed, there are calls to
 MIRROREDLOCK_BUFMGR_LOCK and similar macros, to protect the buffer 
 lookups with MirroredLock. That's pretty troublesome, as there will be 
 bugs of omission, when new ReadBuffer() calls are introduced in 
-PostgreSQL, and they would need to be decoreated with the MIRROREDLOCK 
+PostgreSQL, and they would need to be decorated with the MIRROREDLOCK 
 macros to work correctly. There are also replacements for direct 
 filesystem access with open/write/etc., with MirroredFile_Open etc.
 
