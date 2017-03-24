@@ -1,0 +1,2 @@
+* Greenplum System Catalog list: http://stephendotcarter.github.io/greenplum-syscat-ref/
+* Greenplum System Catalog relations and diagram: http://stephendotcarter.github.io/greenplum-syscat-ref/diagram.html

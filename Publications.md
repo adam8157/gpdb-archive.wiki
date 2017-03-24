@@ -1,0 +1,15 @@
+Below is a collection of papers which are the result of the development of GreenplumDB, the Orca query planner and other related technologies.
+
+## Greenplum and Orca
+
+* A. El-Helw, V. Raghavan, M. A. Soliman, G. Caragea, Z. Gu, and M. Petropoulos. 2015. **[Optimization of common table expressions in MPP database systems.](http://www.vldb.org/pvldb/vol8/p1704-elhelw.pdf)** _Proc. VLDB Endow. 8, 12 (August 2015), 1704-1715. doi: 10.14778/2824032.2824068_
+* L. Antova, A. El-Helw, M. A. Soliman, Z. Gu, M. Petropoulos, and F. M. Waas. 2014. **[Optimizing queries over partitioned tables in MPP systems.](https://pivotal.io/big-data/white-paper/optimizing-queries-over-partitioned-tables-in-mpp-systems)** _In Proceedings of the 2014 ACM SIGMOD International Conference on Management of Data (SIGMOD '14). ACM, New York, NY, USA, 373-384. doi: 10.1145/2588555.2595640_
+* G. C. Caragea, C. Garcia-Alvarado, M. Petropoulos and F. M. Waas. 2013. **[Total operator state recall — Cost-effective reuse of results in Greenplum Database](http://ieeexplore.ieee.org/xpl/articleDetails.jsp?arnumber=6547425&filter%3DAND%28p_IS_Number%3A6547400%29)**. _Data Engineering Workshops (ICDEW). 2013 IEEE 29th International Conference on, Brisbane, QLD, 2013, pp. 44-49. doi: 10.1109/ICDEW.2013.6547425_
+* Mohamed A. Soliman, Lyublena Antova, Venkatesh Raghavan, Amr El-Helw, Zhongxian Gu, Entong Shen, George C. Caragea, Carlos Garcia-Alvarado, Foyzur Rahman, Michalis Petropoulos, Florian Waas, Sivaramakrishnan Narayanan, Konstantinos Krikellas, Rhonda Baldwin. 2014. **[Orca: A Modular Query Optimizer Architecture for Big Data.](http://15721.courses.cs.cmu.edu/spring2016/papers/p337-soliman.pdf)**
+* Entong Shen, Lyublena Antova. 2013. **[Reversing Statistics for Scalable Test Databases Generation.](https://dbtest2013.soe.ucsc.edu/papers/a7-Shen.pdf)**
+* George C. Caragea, Carlos Garcia-Alvarado, Michalis Petropoulos, Florian M. Waas. 2012. **[Testing the Accuracy of Query Optimizers.](https://databasescience.files.wordpress.com/2013/01/taqo.pdf)**
+* Lyublena Antova, Konstantinos Krikellas, Florian M. Waas. 2012. **[Automatic Capture of Minimal, Portable, and Executable Bug Repros using AMPERe.](http://dl.acm.org/ft_gateway.cfm?id=2304513)**
+* Carlos Garcia-Alvarado, Venkatesh Raghavan, Sivaramakrishnan Narayanan, Florian M. Waas. 2012. **[Automatic Data Placement in MPP Databases.](http://dl.acm.org/citation.cfm?id=2374486.2375196&coll=DL&dl=GUIDE)**
+
+## MADlib
+* Joseph M. Hellerstein, Christoper Ré, Florian Schoppmann, Daisy Zhe Wang, Eugene Fratkin, Aleksander Gorajek, Kee Siong Ng, Caleb Welton, Xixuan Feng, Kun Li, and Arun Kumar. 2012. **[The MADlib analytics library: or MAD skills, the SQL](http://vldb.org/pvldb/vol5/p1700_joehellerstein_vldb2012.pdf)**. Proceedings of the VLDB Endowment. 5, 12 (August 2012), 1700-1711. doi:10.14778/2367502.2367510
