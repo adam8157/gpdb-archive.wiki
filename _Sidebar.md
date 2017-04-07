@@ -1,4 +1,4 @@
 ### [Greenplum Architecture](Greenplum-Architecture)
 ### [Contributor Guide](Contributor-Guide)
-### [Greenplum Component](Greenplum-Component)
+### [Compnents & Features](Greenplum-Compnents-&-Features)
 ### [Publications](Publications)
