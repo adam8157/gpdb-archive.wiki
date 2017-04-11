@@ -23,6 +23,21 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 | ------------- | ------------- |------------- |
 | Concurrency  | Transaction level  | Query level |
 | CPU | by percentage; use cgroups  | by priority |
-| Memory | group level redzone; better memory allocation and tracking | system level redzone; limited memory and runaway |
+| Memory | group level redzone; better memory allocation and tracking | system level redzone; manage major operator memory usage |
 ### Milestones & Progress 
+M0: Enable Resource group, SQL support, Assign group to a role (Completed)
+M1: Manage Concurrency (In-progress)
+M2: Manage CPU 
+M3: Manage Memory
+M4: MVP release
+
+***
+
 ### User Guide
+1. Enable Resource Group
+2. Create resource group 
+3. Assign a group to a role
+4. Manage Concurrency
+5. Manage CPU
+6. Manage Memory
+7. Drop and alter resource group
