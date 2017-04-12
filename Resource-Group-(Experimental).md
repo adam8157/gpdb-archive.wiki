@@ -25,17 +25,41 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 | CPU | by percentage; use cgroups  | by priority |
 | Memory | group level redzone; better memory allocation and tracking | system level redzone; manage major operator memory usage |
 ### Milestones & Progress 
-M0: Enable Resource group, SQL support, Assign group to a role (Completed)
-M1: Manage Concurrency (In-progress)
-M2: Manage CPU 
-M3: Manage Memory
-M4: MVP release
+* M0: Enable Resource group, SQL support, Assign group to a role (Completed)
+* M1: Manage Concurrency (In-progress)
+* M2: Manage CPU 
+* M3: Manage Memory
+* M4: MVP release
 
 ***
 
 ### User Guide
-1. Enable Resource Group
-2. Create resource group 
+#### 1. Enable Resource Group
+Before you can use resource group, you need to enable this GUC: 
+```
+gpconfig -c gp_resource_manager -v 'group';
+```
+With this setting successfully, any queries will flow to user assigned resource group or default resource group. by default, the value of this GUC is 'queue', which means all queries will be assigned old resource queues no matter if you create resource group or not in the cluster. 
+
+When managing CPU functionalities are finished, we will check if cgroup and dependent directories is available. If they are not ready, you cannot enable resource group.  
+#### 2. Create resource group 
+You can create resource group with the following syntax:
+```
+CREATE RESOURCE GROUP name WITH (option [...])
+   where option can be:
+        CPU_RATE_LIMIT cpu_rate_limit [, ...]
+    	| MEMORY_LIMIT memory_limit [, ...]
+        | [ CONCURRENCY concurrency [, ...] ]
+	| [ MEMORY_REDZONE_LIMIT redzone 
+```
+Here are the description, restrictions, and valid value for these options:
+* CPU_RATE_LIMIT
+Mandatory. Define how many percentage CPU you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
+* MEMORY_LIMIT
+
+* CONCURRENCY
+* MEMORY_REDZONE_LIMIT
+
 3. Assign a group to a role
 4. Manage Concurrency
 5. Manage CPU
