@@ -66,13 +66,23 @@ Optional. Default value is 0.8. Define how many percentage memory a query can us
 
 There are two default resource groups default_group and admin_group. 
 
-You can check gp_resgroup_config view for all group settings. There are several fields proposed_* in this view and their purpose will be explained in alter resource group section.  
+You can check gp_resgroup_config view for all group settings. There are several fields proposed_* in this view and their purpose will be explained in managing concurrency and memory section.  
 ```
 select * from gp_toolkit.gp_resgroup_config;
 ```
 #### 3. Assign a group to a role
-
+You can assign a group to role with one of the following SQL:
+```
+create role user1 with resource group rg1  password 'pass1';
+alter role user1 resource group rg1;
+```
+If you don't specify a resource group for a user, or you reset an assignment with the following SQL:
+```
+alter role user1 resource group none;
+```
+The system will use default resource group for the user. If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
 #### 4. Manage Concurrency
+
 #### 5. Manage CPU
 #### 6. Manage Memory
-#### 7. Drop and alter resource group
+#### 7. Drop resource group
