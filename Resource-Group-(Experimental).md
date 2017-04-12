@@ -53,15 +53,26 @@ CREATE RESOURCE GROUP name WITH (option [...])
 	| [ MEMORY_REDZONE_LIMIT redzone 
 ```
 Here are the description, restrictions, and valid value for these options:
-* CPU_RATE_LIMIT
+##### CPU_RATE_LIMIT
 Mandatory. Define how many percentage CPU you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
-* MEMORY_LIMIT
+##### MEMORY_LIMIT
+Mandatory. Define how many percentage memory you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
+##### CONCURRENCY
+Optional. Default value is 20. Define how many concurrent transactions you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
-* CONCURRENCY
-* MEMORY_REDZONE_LIMIT
+Valid value range is [0, max_connections]. A value 0 means that no query will be allowed to run in this group. 
+##### MEMORY_REDZONE_LIMIT
+Optional. Default value is 0.8. Define how many percentage memory a query can use in maximum before it will be terminated. valid value range is  (0, 1]. 
 
-3. Assign a group to a role
-4. Manage Concurrency
-5. Manage CPU
-6. Manage Memory
-7. Drop and alter resource group
+There are two default resource groups default_group and admin_group. 
+
+You can check gp_resgroup_config view for all group settings. There are several fields proposed_* in this view and their purpose will be explained in alter resource group section.  
+```
+select * from gp_toolkit.gp_resgroup_config;
+```
+#### 3. Assign a group to a role
+
+#### 4. Manage Concurrency
+#### 5. Manage CPU
+#### 6. Manage Memory
+#### 7. Drop and alter resource group
