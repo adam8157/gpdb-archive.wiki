@@ -35,13 +35,15 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 
 ### User Guide
 #### 1. Enable Resource Group
-Before you can use resource group, you need to enable this GUC: 
+Before you can use resource group, you need to enable this GUC with gpconfig and restart the cluster: 
 ```
 gpconfig -c gp_resource_manager -v 'group';
 ```
-With this setting successfully, any queries will flow to user assigned resource group or default resource group. by default, the value of this GUC is 'queue', which means all queries will be assigned old resource queues no matter if you create resource group or not in the cluster. 
+With this setting successfully, any queries will flow to user dedicated resource group or default resource group. 
 
-When managing CPU functionalities are finished, we will check if cgroup and dependent directories is available. If they are not ready, you cannot enable resource group.  
+By default, the value of this GUC is 'queue', which means that Greenplum will use old resource queue to manage the resource. All queries will be assigned to users' specified or default resource queues no matter if you create any resource group or assign a group to a user in the cluster. 
+
+When managing CPU functionalities are finished, we will check if cgroup and dependent directories is available on your cluster. If they are not ready, you cannot enable resource group.  
 #### 2. Create resource group 
 You can create resource group with the following syntax:
 ```
@@ -54,15 +56,15 @@ CREATE RESOURCE GROUP name WITH (option [...])
 ```
 Here are the description, restrictions, and valid value for these options:
 ##### CPU_RATE_LIMIT
-Mandatory. Define how many percentage CPU you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
+Mandatory. Define the percentage CPU that you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
 ##### MEMORY_LIMIT
-Mandatory. Define how many percentage memory you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
+Mandatory. Define the percentage memory you want to allocate to this group. valid value range is (0, 1). the summary of all resource group memory_limit should not more than 1. 
 ##### CONCURRENCY
-Optional. Default value is 20. Define how many concurrent transactions you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
+Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
 Valid value range is [0, max_connections]. A value 0 means that no query will be allowed to run in this group. 
 ##### MEMORY_REDZONE_LIMIT
-Optional. Default value is 0.8. Define how many percentage memory a query can use in maximum before it will be terminated. valid value range is  (0, 1]. 
+Optional. Default value is 0.8. Define how many percentage memory of this group that a query can use in maximum before it will be terminated. valid value range is  (0, 1]. 
 
 There are two default resource groups default_group and admin_group. 
 
@@ -76,13 +78,12 @@ You can assign a group to role with one of the following SQL:
 create role user1 with resource group rg1  password 'pass1';
 alter role user1 resource group rg1;
 ```
-If you don't specify a resource group for a user, or you reset an assignment with the following SQL:
+If you don't specify a resource group for a user, or you reset an assignment with the following SQL, the system will use default resource group for the user.
 ```
 alter role user1 resource group none;
 ```
-The system will use default resource group for the user. If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
+If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
 #### 4. Manage Concurrency
-
 #### 5. Manage CPU
 #### 6. Manage Memory
 #### 7. Drop resource group
