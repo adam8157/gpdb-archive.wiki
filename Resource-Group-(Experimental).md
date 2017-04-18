@@ -89,3 +89,4 @@ If the user is a super user, the default resource group is admin_group. If the u
 #### 5. Manage CPU
 #### 6. Manage Memory
 #### 7. Drop resource group
+#### 8. Statistics
