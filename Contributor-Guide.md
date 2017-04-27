@@ -11,3 +11,4 @@
 * [Guideline for Effective Code Review](Guideline-for-effective-code-review)
 ### CI
 * [Build only: Travis-Continuous-Integration](Travis-Continuous-Integration-(CI))
+* [Pausing red pipeline jobs to indicate that their failures are being looked into](Pausing-red-pipeline-jobs-to-indicate-that-their-failures-are-being-looked-into)
