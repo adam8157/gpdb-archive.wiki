@@ -33,6 +33,7 @@ Then that person's objectives are:
 ## Pause the job (Option 1)
 
 1. http://concourse.ci/fly-pause-job.html
+    a. Also pause jobs downstream from your paused job, so that there isn't false confidence in those greens which won't be running.
 2. Create a branch from master on which the fix will be developed
 3. "Fork the pipeline", running it against your branch (initially, running the same code as master)
     a. name it "paused_job_diagnosis:_<job_name>"
