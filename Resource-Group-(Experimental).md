@@ -86,6 +86,42 @@ alter role user1 resource group none;
 ```
 If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
 #### 4. Manage Concurrency
+When your query is managed by resource group, you might be interested in the overall group status or your individual query status. Some system view will help here, e.g. gp_resgroup_status and pg_stat_activity. 
+  
+If your group is created with 3 concurrent query limit, and you have 5 queries are submitted, you will see the following data when check pg_stat_activity:
+```
+# select current_query, waiting, rsgname, rsgqueueduration from pg_stat_activity;
+                                  current_query                                  | waiting |   rsgname   | rsgqueueduration 
+---------------------------------------------------------------------------------+---------+-------------+------------------
+ <IDLE>                                                                          | f       | admin_group | 
+ select current_query, waiting, rsgname, rsgqueueduration from pg_stat_activity; | f       | admin_group | 
+ select pg_sleep(60);                                                            | f       | rg1         | 
+ select pg_sleep(60);                                                            | f       | rg1         | 
+ select pg_sleep(60);                                                            | f       | rg1         | 
+ select pg_sleep(60);                                                            | t       | rg1         | 00:00:03.97057
+ select pg_sleep(60);                                                            | t       | rg1         | 00:00:03.159501
+```
+Here is more explanation to the output fields:
+* waiting: whether this query is pending to execute or not
+* rsgname: the resource group name for this query to be run
+* rsgqueueduration: how long the query is queued since it is submitted
+
+For overall status in resource groups, the following query can show more status:
+```
+# select g.rsgname, s.num_running, s.num_queueing, s.total_queue_duration, s.num_queued, s.num_executed from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+    rsgname    | num_running | num_queueing | total_queue_duration | num_queued | num_executed 
+---------------+-------------+--------------+----------------------+------------+--------------
+ default_group | 0           | 0            | 00:00:00             | 0          | 0
+ admin_group   | 1           | 0            | 00:00:00             | 0          | 30
+ rg1           | 0           | 0            | 00:01:54.19332       | 2          | 5
+```
+Here is more explanation to the output fields:
+* num_running: the running query count in this group
+* num_queueing: the queueing query count in this group
+* num_queued: the total queued query count in this group, exclude the queuing queries
+* num_executed: the total executed query count in this group, exclude the executing queries
+* total_queue_duration: the total queued time of all queued queries in this group, exclude the queueing queries
+
 #### 5. Manage CPU
 #### 6. Manage Memory
 #### 7. Drop resource group
