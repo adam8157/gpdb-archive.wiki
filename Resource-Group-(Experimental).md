@@ -27,7 +27,7 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 ### Milestones & Progress 
 * M0: Enable Resource group, SQL support, Assign group to a role (Completed)
 * M1: Manage Concurrency (In-progress)
-* M2: Manage CPU 
+* M2: Manage CPU (In-progress)
 * M3: Manage Memory
 * M4: MVP release
 
@@ -86,6 +86,27 @@ alter role user1 resource group none;
 ```
 If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
 #### 4. Manage Concurrency
+We actually use two fields to track the resource group concurrency config, concurrency and proposed_concurrency. The concurrency value can be considered as a history setting and proposed_concurrency value can be thought as target setting. In most case, they are the same.
+
+Consider the following scenario:
+1) DBA creates a resource group with concurrency=5 for user1
+```
+create resource group rg1 with (concurrency=5, cpu_rate_limit=0.1, memory_limit=0.2)
+```
+2) user1 submits 4 long running queries into the group
+3) DBA alters the resource group concurrency to 4. 
+```
+alter resource group rg1 set concurrency 4; 
+```
+In this case, the alter command will return immediately and successfully. When you check the gp_resgroup_config view by:
+```
+# select groupid,groupname,concurrency,proposed_concurrency from gp_toolkit.gp_resgroup_config where groupname='rg1';
+ groupid | groupname | concurrency | proposed_concurrency 
+---------+-----------+-------------+----------------------
+   16385 | rg1       | 5           | 4
+```
+You will see concurrency is still 5 and proposed_concurrency is 4. This means that currently running queries in this group is more than 4 and it is right. Greenplum will try to limit any new upcoming queries running in this group. If one of 5 running queries is finished and there are queueing queries in this group, none of these queuing queries will be put into execution, since the updated concurrency limit is 4. If two of the 5 running queries are finished, one queuing query will be waken up to execute so the concurrency in this group is up to 4 eventually. 
+
 When your query is managed by resource group, you might be interested in the overall group status or your individual query status. Some system view will help here, e.g. gp_resgroup_status and pg_stat_activity. 
   
 If your group is created with 3 concurrent query limit, and you have 5 queries are submitted, you will see the following data when check pg_stat_activity:
