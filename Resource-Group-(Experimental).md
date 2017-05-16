@@ -176,7 +176,7 @@ rg2 will have twice of rg1 resources. Since there are two default group, you can
    16392 | rg2           | 0.39
 ```
 
-If you have heavy workload in rg1 and rg2, and there is no queries in default_group and admin_group, you will see the following cpu_usage in these groups: 
+If you have heavy workload in rg1 and rg2, and there is no queries in default_group and admin_group, you will see the following cpu_usage in these groups. cpu_usage is a statistic field in gp_toolkit.gp_resgroup_status view to show the realtime cpu usage by a group. The value is average value of all segments. The individual segment value is returned by cgroup accounting feature. 
 ```
 # select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
  groupid |    rsgname    | num_running | cpu_usage 
