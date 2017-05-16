@@ -26,14 +26,22 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 | Memory | group level redzone; better memory allocation and tracking | system level redzone; manage major operator memory usage |
 ### Milestones & Progress 
 * M0: Enable Resource group, SQL support, Assign group to a role (Completed)
-* M1: Manage Concurrency (In-progress)
+* M1: Manage Concurrency (Completed)
 * M2: Manage CPU (In-progress)
-* M3: Manage Memory
+* M3: Manage Memory (In-progress)
 * M4: MVP release
 
 ***
 
 ### User Guide
+#### 0. Pre-requirements
+Resource group is leveraging Linux Cgroup to manage CPU. You need to have cgroup on your system, create the following directories and grant gpadmin the permission:
+```
+sudo mkdir /sys/fs/cgroup/cpu/gpdb 
+sudo mkdir /sys/fs/cgroup/cpuacct/gpdb
+sudo chown -R gpadmin:gpadmin /sys/fs/cgroup/cpu/gpdb
+sudo chown -R gpadmin:gpadmin /sys/fs/cgroup/cpuacct/gpdb
+```
 #### 1. Enable Resource Group
 Before you can use resource group, you need to enable this GUC with gpconfig and restart the cluster: 
 ```
@@ -86,30 +94,11 @@ alter role user1 resource group none;
 ```
 If the user is a super user, the default resource group is admin_group. If the user is a normal user, the default group is default_group. 
 #### 4. Manage Concurrency
-We actually use two fields to track the resource group concurrency config, concurrency and proposed_concurrency. The concurrency value can be considered as a history setting and proposed_concurrency value can be thought as target setting. In most case, they are the same.
-
-Consider the following scenario:
-1) DBA creates a resource group with concurrency=5 for user1
+Concurrency manages the maximum concurrent transactions in a group. If your group is created with 3 concurrent limit with the following statement:
 ```
-create resource group rg1 with (concurrency=5, cpu_rate_limit=0.1, memory_limit=0.2)
+create resource group rg1 with (concurrency=3, cpu_rate_limit=0.2, memory_limit=0.3);
 ```
-2) user1 submits 4 long running queries into the group
-3) DBA alters the resource group concurrency to 4. 
-```
-alter resource group rg1 set concurrency 4; 
-```
-In this case, the alter command will return immediately and successfully. When you check the gp_resgroup_config view by:
-```
-# select groupid,groupname,concurrency,proposed_concurrency from gp_toolkit.gp_resgroup_config where groupname='rg1';
- groupid | groupname | concurrency | proposed_concurrency 
----------+-----------+-------------+----------------------
-   16385 | rg1       | 5           | 4
-```
-You will see concurrency is still 5 and proposed_concurrency is 4. This means that currently running queries in this group is more than 4 and it is right. Greenplum will try to limit any new upcoming queries running in this group. If one of 5 running queries is finished and there are queueing queries in this group, none of these queuing queries will be put into execution, since the updated concurrency limit is 4. If two of the 5 running queries are finished, one queuing query will be waken up to execute so the concurrency in this group is up to 4 eventually. 
-
-When your query is managed by resource group, you might be interested in the overall group status or your individual query status. Some system view will help here, e.g. gp_resgroup_status and pg_stat_activity. 
-  
-If your group is created with 3 concurrent query limit, and you have 5 queries are submitted, you will see the following data when check pg_stat_activity:
+and you have 5 queries/transactions are submitted, you will see 3 running queries and 2 queueing queries. You can see the following data when check pg_stat_activity:
 ```
 # select current_query, waiting, rsgname, rsgqueueduration from pg_stat_activity;
                                   current_query                                  | waiting |   rsgname   | rsgqueueduration 
@@ -143,7 +132,76 @@ Here is more explanation to the output fields:
 * num_executed: the total executed query count in this group, exclude the executing queries
 * total_queue_duration: the total queued time of all queued queries in this group, exclude the queueing queries
 
+We actually use two fields to track the resource group concurrency config, concurrency and proposed_concurrency. The concurrency value can be considered as a history setting and proposed_concurrency value can be thought as target setting. In most case, they are the same.
+
+Consider the following scenario:
+1) DBA creates a resource group with concurrency=5 for user1
+```
+create resource group rg1 with (concurrency=5, cpu_rate_limit=0.1, memory_limit=0.2)
+```
+2) user1 submits 4 long running queries into the group
+3) DBA alters the resource group concurrency to 4. 
+```
+alter resource group rg1 set concurrency 4; 
+```
+In this case, the alter command will return immediately and successfully. When you check the gp_resgroup_config view by:
+```
+# select groupid,groupname,concurrency,proposed_concurrency from gp_toolkit.gp_resgroup_config where groupname='rg1';
+ groupid | groupname | concurrency | proposed_concurrency 
+---------+-----------+-------------+----------------------
+   16385 | rg1       | 5           | 4
+```
+You will see concurrency is still 5 and proposed_concurrency is 4. This means that currently running queries in this group is more than 4 and it is right. Greenplum will try to limit any new upcoming queries running in this group. If one of 5 running queries is finished and there are queueing queries in this group, none of these queuing queries will be put into execution, since the updated and expected concurrency limit is 4. If two of the 5 running queries are finished, one queuing query will be waken up to execute so the concurrency in this group is up to 4 eventually. 
+
+If your new setting is bigger than old value, or your concurrent running queries are smaller than the new setting, both concurrency and proposed_concurrency will be changed to reflect the new setting. In overall, concurrency might not be changed and proposed_concurrency will always be changed to record new settings. And Greenplum will try to manage the concurrent queries to be eventually consistent to your latest setting.  
+
 #### 5. Manage CPU
+cpu_rate_limit in resource group definition controls the allocated cpu resource to a group. If the system is idle and there is no running queries in some groups, the busy group queries will automatically run over its group cpu limit and use the cpu resource allocated to idle resource group. Once any queries is assigned and running in the idle group, the queries in previous idle group will immediately get all of its cpu resource to run, and the queries in previous busy groups will immediately shrink back to only use its own cpu resources. This feature is great and we called it cpu burst.
+
+When there are multiple busy groups, they will burst to share the cpu resources of idle group according to their cpu_rate_limit weight. 
+
+For example, if you create two resource groups with 
+```
+create resource group rg1 with (concurrency=3, cpu_rate_limit=0.2, memory_limit=0.3);
+create resource group rg2 with (concurrency=3, cpu_rate_limit=0.39, memory_limit=0.3);
+``` 
+rg2 will have twice of rg1 resources. Since there are two default group, you can see their cpu_rate_limit difference as below:
+```
+# select groupid, groupname, cpu_rate_limit from gp_toolkit.gp_resgroup_config;
+ groupid |   groupname   | cpu_rate_limit 
+---------+---------------+----------------
+    6437 | default_group | 0.3
+    6438 | admin_group   | 0.1
+   16385 | rg1           | 0.20
+   16392 | rg2           | 0.39
+```
+
+If you have heavy workload in rg1 and rg2, and there is no queries in default_group and admin_group, you will see the following cpu_usage in these groups: 
+```
+# select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+ groupid |    rsgname    | num_running | cpu_usage 
+---------+---------------+-------------+-----------
+    6437 | default_group | 0           | 0.00%
+    6438 | admin_group   | 1           | 0.16%
+   16385 | rg1           | 1           | 30.33%
+   16392 | rg2           | 1           | 58.74%
+```
+both rg1 and rg2 are using more cpu resource than their definition. rg2's usage is almost twice of rg1's. 
+
+When you start some busy queries in default_group, you will see:
+```
+select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+ groupid |    rsgname    | num_running | cpu_usage 
+---------+---------------+-------------+-----------
+    6437 | default_group | 1           | 30.80%
+    6438 | admin_group   | 1           | 0.13%
+   16385 | rg1           | 1           | 19.50%
+   16392 | rg2           | 1           | 40.30%
+``` 
+The cpu_usage in a group won't be exactly the same as your definition. In our testing, we saw some +/-5% difference sometimes, but the difference can be tuned to close to its definition soon. So for long term statistics, cgroup works well on cpu resource allocation. 
+
+A GUC gp_resource_group_cpu_limit is provided to define the maximum CPU for resource group. The default value is 0.9, which means 90% of system CPU resource will be used by resource group. The left 10% will be for kernel process and GPDB system process. If you are running other workload on GPDB cluster, please consider to set lower value for this GUC. 
+
 #### 6. Manage Memory
 #### 7. Drop resource group
 #### 8. Statistics
