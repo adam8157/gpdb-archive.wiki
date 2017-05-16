@@ -198,7 +198,7 @@ select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_
    16385 | rg1           | 1           | 19.50%
    16392 | rg2           | 1           | 40.30%
 ``` 
-The cpu_usage in a group won't be exactly the same as your definition. In our testing, we saw some +/-5% difference sometimes, but the difference can be tuned to close to its definition soon. So for long term statistics, cgroup works well on cpu resource allocation. 
+The cpu_usage in a group won't be exactly the same as your definition. In our testing, we saw some +/-5% difference sometimes, but the difference will automatically be tuned to close to its definition soon. So for long term statistics, cgroup works well on cpu resource allocation. 
 
 A GUC gp_resource_group_cpu_limit is provided to define the maximum CPU for resource group. The default value is 0.9, which means 90% of system CPU resource will be used by resource group. The left 10% will be for kernel process and GPDB system process. If you are running other workload on GPDB cluster, please consider to set lower value for this GUC. 
 
