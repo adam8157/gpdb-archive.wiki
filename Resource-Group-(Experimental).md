@@ -188,9 +188,9 @@ If you have heavy workload in rg1 and rg2, and there is no queries in default_gr
 ```
 both rg1 and rg2 are using more cpu resource than their definition. rg2's usage is almost twice of rg1's. 
 
-When you start some busy queries in default_group, you will see:
+When you start some busy queries in default_group, you will see that the query in default_group will immediately get its cpu allocation to run:
 ```
-select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+# select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
  groupid |    rsgname    | num_running | cpu_usage 
 ---------+---------------+-------------+-----------
     6437 | default_group | 1           | 30.80%
