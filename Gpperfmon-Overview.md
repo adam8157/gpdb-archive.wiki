@@ -82,6 +82,10 @@ Upon recieving udp messages from postgres, the data from postgres is consolidate
 
 Upon receiving a tcpip message from gpmmon, the only expected message is 'D' (dump / getdata), the current data from gpsmon is sent overt tcpip to the gpmmon.
 
+![gpsmon data flow](https://github.com/greenplum-db/gpdb/wiki/images/gpperfmon_qexec_packet_flow.png)
+
+
+
 ## Query Data Flow
 <a name="queryData"></a>
 
