@@ -15,14 +15,14 @@ gpmmon runs on the master host and is forked and monitored for restart from the 
 
 gpmmon has 6 threads:
 
-<span style="text-decoration: underline;">main thread</span>
+<code>main thread</code>
 The main thread has a loop that repeats the following until shutdown:
 
 -   Send dump commands to the gpsmon processes every quantum
 -   dump the information received from the gpsmon processes to the \_now and \_tail files
 -   Every N quantum's move \_tail data into \_history table (this is called harvest)
 
-<span style="text-decoration: underline;">Connection Manager Thread</span>
+<code>Connection Manager Thread</code>
 The connection manager thread will loop and check to see if there are any hosts that it does not maintain an active connection.
 
 If a connection needs to be made it is made as such:
@@ -30,14 +30,14 @@ If a connection needs to be made it is made as such:
 -   create a pipe and new process to ssh to host and start the gpsmon
 -   create a TCP/IP socket connection to the gpsmon process
 
-<span style="text-decoration: underline;">Event Handling Thread</span>
+<code>Event Handling Thread</code>
 The event handling thread does initialization and error checking of libevent events to all hosts.
 It also listens for messages from the gpsmon processes and parses them and adds them to the aggregrated data as they arrive
 
-<span style="text-decoration: underline;">Message Thread</span>
+<code>Message Thread</code>
 The message thread takes messages from a queue and places sends them via gp\_elog.
 
-<span style="text-decoration: underline;">Harvest Thread</span>
+<code>Harvest Thread</code>
 The harvest thread will sleep until the next harvest interval. When the harvest interval arrives it will do the following actions:
 
 -   rename tail files to stage files
@@ -62,7 +62,7 @@ Protects debug logging to the gpmmon log output file from multiple threads and r
 
 The mutex dead-locking avoidance policy is that no 2 mutexes are held at the same time by a thread.
 
-<span style="text-decoration: underline;">SNMP Thread</span>
+<code>SNMP Thread</code>
 This thread is activated only when running on an appliance
 
 The thread has a loop and will do an SNMP report every time the loop repeats.
