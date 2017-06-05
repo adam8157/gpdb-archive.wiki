@@ -17,29 +17,35 @@
 
 ## Options ##
 
-| System |	Pros	| Cons|
-Bazle		
-Does not integrate well with existing build systems
-Requires Java
-Buckaroo		
-Only supports modules published on buckaroo.pm
-CMake	
-Popular
-currently being used
-Unique scripting language
-cget only works with CMake packages
-Conan	
-C/C++ dependenacy manager 
-Support Artifactory, S3, GitHub etc...
-Build recepies if pre-compiled does not exists
-Needs Python
-Gradle		
-Requires writing in Groovy
-needs java
-Ivy		
-Java based
-Only supports static pre-built package retrieval
-Meson		
-Requires Python 3.4+
-Requires Ninja
-Does not integrate with existing build systems well
+
+### Bazel ###
+- Does not integrate well with existing build systems
+- Requires Java
+
+### Buckaroo ###
+- Only supports modules published on buckaroo.pm
+
+### CMake ###
+- Popular
+- currently being used by ORCA
+- Unique scripting language
+- cget only works with CMake packages
+
+### Conan ###
+- C/C++ dependenacy manager 
+- Support Artifactory, S3, GitHub etc...
+- Build recepies if pre-compiled does not exists
+- Needs Python
+
+### Gradle ###
+- Requires writing in Groovy
+- needs java
+
+### Ivy	###
+- Java based
+- Only supports static pre-built package retrieval
+
+### Meson ###
+- Requires Python 3.4+
+- Requires Ninja
+- Does not integrate with existing build systems well
