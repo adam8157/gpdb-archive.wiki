@@ -19,6 +19,7 @@
 
 
 ### Bazel ###
+- https://bazel.build/
 - Does not integrate well with existing build systems
 - Requires Java
 
@@ -32,6 +33,7 @@
 - cget only works with CMake packages
 
 ### Conan ###
+- https://conan.io/
 - C/C++ dependenacy manager 
 - Support Artifactory, S3, GitHub etc...
 - Build recepies if pre-compiled does not exists
