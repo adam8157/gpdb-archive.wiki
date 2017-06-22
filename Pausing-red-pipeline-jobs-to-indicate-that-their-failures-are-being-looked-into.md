@@ -54,7 +54,7 @@ If the job had recently been added to the pipeline, a tough failure to debug sug
 
 1. Revert the commit that added it to the pipeline
     a. Or make a new commit that does the same...
-    b. Update master pipeline with the new configuration that doesn't include the offending job
+    b. Update master pipeline with the new configuration that does not include the offending job
 2. Create a branch from master on which the fix will be developed
     a. Make a first commit on this branch which re-introduces the job into the pipeline.
 3. "Fork the pipeline", running it against your branch (initially, running the same code as master)
@@ -92,7 +92,7 @@ Kerberos on SLES broke, and in the following few weeks, people who worked on eac
 
 Compounding the issue: two other test failures were exposed by ICW on SLES while we were still debugging Kerberos on SLES
 
-We've left it red on the master pipeline throughout a span of four weeks, and we've communicated to committers that its redness shouldn't block commits.
+We've left it red on the master pipeline throughout a span of four weeks, and we've communicated to committers that its redness should not block commits.
 
 ### Learnings and observations:
 

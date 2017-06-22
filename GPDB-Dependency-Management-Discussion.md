@@ -34,9 +34,9 @@
 
 ### Conan ###
 - https://conan.io/
-- C/C++ dependenacy manager 
+- C/C++ dependency manager 
 - Support Artifactory, S3, GitHub etc...
-- Build recepies if pre-compiled does not exists
+- Build recipes if pre-compiled does not exists
 - Needs Python
 
 ### Gradle ###

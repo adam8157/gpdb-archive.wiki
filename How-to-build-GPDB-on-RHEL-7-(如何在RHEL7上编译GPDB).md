@@ -66,7 +66,7 @@
   export MASTER_DATA_DIRECTORY=$HOME/data/master/gpseg-1
 
   $ cat hostfile
-  <your_hostname>
+  # ->  <your_hostname>
 
   $ cat gpinitsystem_config
   ARRAY_NAME="Open Source GPDB"

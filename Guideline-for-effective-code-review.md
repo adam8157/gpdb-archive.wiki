@@ -75,7 +75,7 @@ this depends on the patch and team size, common sense is to have at least two re
 1. Are there hard-coded data.
 1. Is the program sufficiently modular.
 1. Is all of the functionality necessary, could parts be removed without changing whole functionality.
-1. Could the code be rewritten so that the comments aren't necessary.
+1. Could the code be rewritten so that the comments are not necessary.
 1. Are variable names reasonable and self explanatory.
 
 **Security issues:**

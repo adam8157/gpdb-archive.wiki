@@ -32,7 +32,7 @@ If a connection needs to be made it is made as such:
 
 <code>Event Handling Thread</code>
 The event handling thread does initialization and error checking of libevent events to all hosts.
-It also listens for messages from the gpsmon processes and parses them and adds them to the aggregrated data as they arrive
+It also listens for messages from the gpsmon processes and parses them and adds them to the aggregated data as they arrive
 
 <code>Message Thread</code>
 The message thread takes messages from a queue and places sends them via gp\_elog.
@@ -74,13 +74,13 @@ In between loops there is a delay which is configurable as a GUC
 
 gpsmon has a single thread with an event loop using libevent
 
-gpsmon acts as a udp server to listen to events from postgres processes
+gpsmon acts as a UDP server to listen to events from postgres processes
 
-gpsmon acts as a tcpip server to listen for Dump(getdata) requests from the gpmmon
+gpsmon acts as a TCP server to listen for Dump (getdata) requests from the gpmmon
 
-Upon recieving udp messages from postgres, the data from postgres is consolidated into the gpsmon data structures
+Upon receiving UDP messages from postgres, the data from postgres is consolidated into the gpsmon data structures
 
-Upon receiving a tcpip message from gpmmon, the only expected message is 'D' (dump / getdata), the current data from gpsmon is sent overt tcpip to the gpmmon.
+Upon receiving a TCP message from gpmmon, the only expected message is 'D' (dump), the current data from gpsmon is sent overt TCP to the gpmmon.
 
 ![gpsmon data flow](https://github.com/greenplum-db/gpdb/wiki/images/gpperfmon_qexec_packet_flow.png)
 
@@ -95,11 +95,11 @@ A gpsmon process on the master host picks up the UDP packets
 
 Query text files are populated (with query text and query status) by the dispatcher process on the master host
 
-Query text files are read by the gpmmon every quantuum, if the gpmmon knows about the existance of the query (from receiving a packet from the dispatcher)
+Query text files are read by the gpmmon every quantum, if the gpmmon knows about the existence of the query (from receiving a packet from the dispatcher)
 
 Query details are sent by all segments over UDP to localhost and collected by gpsmon on the same box.
 
-gpsmon sends a consolidated state of query detail info every quantuum to the gpmmon over TCP
+gpsmon sends a consolidated state of query detail info every quantum to the gpmmon over TCP
 
 ## Compilation
 
@@ -137,7 +137,7 @@ Debug configuration:
 
 * harvest_interval = 5
 
-    * how frequently the perfmon external tables are transferred into the *_history heap tables
+    * how frequently the gpperfmon external tables are transferred into the *_history heap tables
 
 ## Harvest Flow
 
