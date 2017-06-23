@@ -60,7 +60,6 @@ CREATE RESOURCE GROUP name WITH (option [...])
         CPU_RATE_LIMIT cpu_rate_limit [, ...]
     	| MEMORY_LIMIT memory_limit [, ...]
         | [ CONCURRENCY concurrency [, ...] ]
-	| [ MEMORY_REDZONE_LIMIT redzone 
 ```
 Here are the description, restrictions, and valid value for these options:
 ##### CPU_RATE_LIMIT
@@ -71,8 +70,6 @@ Mandatory. Define the percentage memory you want to allocate to this group. vali
 Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
 Valid value range is [0, max_connections]. A value 0 means that no query will be allowed to run in this group. 
-##### MEMORY_REDZONE_LIMIT
-Optional. Default value is 0.8. Define how many percentage memory of this group that a query can use in maximum before it will be terminated. valid value range is  (0, 1]. 
 
 The CPU and memory limit is a constraint per segment. For example, a physical node has 120G memory and Greenplum is allowed to use 100G of system memory (there will be a new GUC to config this setting). If the node has 4 segments, each segment can use 25G (100/4) memory. If you define a group with memory_limit = 0.5, this group will use 12.5G (25/2) memory in maximum. The same to the CPU management. 
 
