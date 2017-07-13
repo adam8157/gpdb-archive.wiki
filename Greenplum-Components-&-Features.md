@@ -1,5 +1,5 @@
 # Existing Features
-### [gpperfmon](Gpperfmon-Overview)
+### [gpperfmon](Gpperfmon-Overview) - Greenplum Cluster perfomance monitoring
 
 # Features in development
 ### [Resource-Group-(Experimental)](Resource-Group-(Experimental))
