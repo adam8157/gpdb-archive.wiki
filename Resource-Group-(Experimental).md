@@ -61,7 +61,7 @@ group gpdb {
 For Redhat/Centos 7.x:
 ```
 sudo yum install libcgroup-tools
-sudo cgconfigparse -l /etc/cgconfig.d/gpdb.conf
+sudo cgconfigparser -l /etc/cgconfig.d/gpdb.conf
 ```
 
 For Redhat/Centos 6.x: 
