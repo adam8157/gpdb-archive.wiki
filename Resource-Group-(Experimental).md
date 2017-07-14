@@ -27,7 +27,7 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 ### Milestones & Progress 
 * M0: Enable Resource group, SQL support, Assign group to a role (Completed)
 * M1: Manage Concurrency (Completed)
-* M2: Manage CPU (In-progress)
+* M2: Manage CPU (Completed)
 * M3: Manage Memory (In-progress)
 * M4: MVP release
 
@@ -35,12 +35,29 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 
 ### User Guide
 #### 0. Pre-requirements
-Resource group is leveraging Linux Cgroup to manage CPU. You need to have cgroup on your system, create the following directories and grant gpadmin the permission:
+Resource group is leveraging Linux Cgroup to manage CPU. You need to have cgroup on your system, properly configure cgroup as the following steps so that GPDB can have right permission:
+
+(1) create gpdb cgroup config file at /etc/cgconfig.d/gpdb.conf with the following content:
 ```
-sudo mkdir /sys/fs/cgroup/cpu/gpdb 
-sudo mkdir /sys/fs/cgroup/cpuacct/gpdb
-sudo chown -R gpadmin:gpadmin /sys/fs/cgroup/cpu/gpdb
-sudo chown -R gpadmin:gpadmin /sys/fs/cgroup/cpuacct/gpdb
+/etc/cgconfig.d/gpdb.conf
+```
+(2) install and start the service
+For Redhat/Centos 7.x:
+```
+sudo yum install libcgroup-tools
+sudo cgconfigparse -l /etc/cgconfig.d/gpdb.conf
+```
+
+For Redhat/Centos 6.x: 
+```
+sudo yum install libcgroup
+sudo service cgconfig start
+```
+
+(3) Confirm if the following directories exist with gpadmin:gpadmin as group and owner 
+```
+ls -l /sys/fs/cgroup/cpu/gpdb
+ls -l /sys/fs/cgroup/cpuacct/gpdb
 ```
 #### 1. Enable Resource Group
 Before you can use resource group, you need to enable this GUC with gpconfig and restart the cluster: 
