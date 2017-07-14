@@ -39,7 +39,22 @@ Resource group is leveraging Linux Cgroup to manage CPU. You need to have cgroup
 
 (1) create gpdb cgroup config file at /etc/cgconfig.d/gpdb.conf with the following content:
 ```
-/etc/cgconfig.d/gpdb.conf
+group gpdb {
+    perm {
+        task {
+            uid = gpadmin;
+            gid = gpadmin;
+        }
+        admin {
+            uid = gpadmin;
+            gid = gpadmin;
+        }
+    }
+    cpu {
+    }
+    cpuacct {
+    }
+}
 ```
 (2) install and start the service 
 
