@@ -148,7 +148,7 @@ Here is more explanation to the output fields:
 
 For overall status in resource groups, the following query can show more status:
 ```
-# select g.rsgname, s.num_running, s.num_queueing, s.total_queue_duration, s.num_queued, s.num_executed from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+# select rsgname, num_running, num_queueing, total_queue_duration, num_queued, num_executed from gp_toolkit.gp_resgroup_status;
     rsgname    | num_running | num_queueing | total_queue_duration | num_queued | num_executed 
 ---------------+-------------+--------------+----------------------+------------+--------------
  default_group | 0           | 0            | 00:00:00             | 0          | 0
@@ -169,7 +169,7 @@ Consider the following scenario:
 ```
 create resource group rg1 with (concurrency=5, cpu_rate_limit=10, memory_limit=20)
 ```
-2) user1 submits 4 long running queries into the group
+2) user1 submits 5 long running queries into the group
 3) DBA alters the resource group concurrency to 4. 
 ```
 alter resource group rg1 set concurrency 4; 
@@ -193,7 +193,7 @@ When there are multiple busy groups, they will burst to share the cpu resources 
 For example, if you create two resource groups with 
 ```
 create resource group rg1 with (concurrency=3, cpu_rate_limit=20, memory_limit=30);
-create resource group rg2 with (concurrency=3, cpu_rate_limit=39, memory_limit=30);
+create resource group rg2 with (concurrency=3, cpu_rate_limit=40, memory_limit=30);
 ``` 
 rg2 will have twice of rg1 resources. Since there are two default group, you can see their cpu_rate_limit difference as below:
 ```
@@ -203,7 +203,7 @@ rg2 will have twice of rg1 resources. Since there are two default group, you can
     6437 | default_group | 30
     6438 | admin_group   | 10
    16385 | rg1           | 20
-   16392 | rg2           | 39
+   16392 | rg2           | 40
 ```
 
 If you have heavy workload in rg1 and rg2, and there is no queries in default_group and admin_group, you will see the following cpu_usage in these groups. cpu_usage is a statistic field in gp_toolkit.gp_resgroup_status view to show the realtime cpu usage by a group. The value is average value of all segments. The individual segment value is returned by cgroup accounting feature. 
@@ -244,7 +244,7 @@ alter role tom resource group none;
 alter role tom resource group rg2;
 ```
 
-And then drop the drop by:
+And then drop the resource group by:
 ```
 drop resource group rg1;
 ```
