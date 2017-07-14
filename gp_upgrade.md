@@ -54,6 +54,7 @@ The target of this feature is GPDB 5 to 6, though it will likely encompass migra
 ### Use Cases
 
 Acme Corp has been running GPDB 5 for the past year and they would like to upgrade to GPDB 6. The amount of time that they need to upgrade does not allow them the downtime in order to take a backup and restore it into a fresh cluster. They need to find a way to do the upgrade in parallel and not transfer the data out and back into the database.
+
 Jesse has been asked to look at ways to upgrade their Greenplum cluster and she needs to decide between which of a few different methods to complete the process.
 
 
