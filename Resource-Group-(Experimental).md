@@ -41,7 +41,8 @@ Resource group is leveraging Linux Cgroup to manage CPU. You need to have cgroup
 ```
 /etc/cgconfig.d/gpdb.conf
 ```
-(2) install and start the service
+(2) install and start the service 
+
 For Redhat/Centos 7.x:
 ```
 sudo yum install libcgroup-tools
@@ -80,9 +81,9 @@ CREATE RESOURCE GROUP name WITH (option [...])
 ```
 Here are the description, restrictions, and valid value for these options:
 ##### CPU_RATE_LIMIT
-Mandatory. Define the percentage CPU that you want to allocate to this group. valid value range is (0, 1). the summary of all resource group cpu_rate_limit should not more than 1. 
+Mandatory. Integer. Define the percentage CPU that you want to allocate to this group. valid value range is (0, 100). the summary of all resource group cpu_rate_limit should not more than 100. 
 ##### MEMORY_LIMIT
-Mandatory. Define the percentage memory you want to allocate to this group. valid value range is (0, 1). the summary of all resource group memory_limit should not more than 1. 
+Mandatory. Integer. Define the percentage memory you want to allocate to this group. valid value range is (0, 100). the summary of all resource group memory_limit should not more than 100. 
 ##### CONCURRENCY
 Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
@@ -110,7 +111,7 @@ If the user is a super user, the default resource group is admin_group. If the u
 #### 4. Manage Concurrency
 Concurrency manages the maximum concurrent transactions in a group. If your group is created with 3 concurrent limit with the following statement:
 ```
-create resource group rg1 with (concurrency=3, cpu_rate_limit=0.2, memory_limit=0.3);
+create resource group rg1 with (concurrency=3, cpu_rate_limit=20, memory_limit=30);
 ```
 and you have 5 queries/transactions are submitted, you will see 3 running queries and 2 queueing queries. You can see the following data when check pg_stat_activity:
 ```
@@ -151,7 +152,7 @@ We actually use two fields to track the resource group concurrency config, concu
 Consider the following scenario:
 1) DBA creates a resource group with concurrency=5 for user1
 ```
-create resource group rg1 with (concurrency=5, cpu_rate_limit=0.1, memory_limit=0.2)
+create resource group rg1 with (concurrency=5, cpu_rate_limit=10, memory_limit=20)
 ```
 2) user1 submits 4 long running queries into the group
 3) DBA alters the resource group concurrency to 4. 
@@ -176,41 +177,43 @@ When there are multiple busy groups, they will burst to share the cpu resources 
 
 For example, if you create two resource groups with 
 ```
-create resource group rg1 with (concurrency=3, cpu_rate_limit=0.2, memory_limit=0.3);
-create resource group rg2 with (concurrency=3, cpu_rate_limit=0.39, memory_limit=0.3);
+create resource group rg1 with (concurrency=3, cpu_rate_limit=20, memory_limit=30);
+create resource group rg2 with (concurrency=3, cpu_rate_limit=39, memory_limit=30);
 ``` 
 rg2 will have twice of rg1 resources. Since there are two default group, you can see their cpu_rate_limit difference as below:
 ```
 # select groupid, groupname, cpu_rate_limit from gp_toolkit.gp_resgroup_config;
  groupid |   groupname   | cpu_rate_limit 
 ---------+---------------+----------------
-    6437 | default_group | 0.3
-    6438 | admin_group   | 0.1
-   16385 | rg1           | 0.20
-   16392 | rg2           | 0.39
+    6437 | default_group | 30
+    6438 | admin_group   | 10
+   16385 | rg1           | 20
+   16392 | rg2           | 39
 ```
 
 If you have heavy workload in rg1 and rg2, and there is no queries in default_group and admin_group, you will see the following cpu_usage in these groups. cpu_usage is a statistic field in gp_toolkit.gp_resgroup_status view to show the realtime cpu usage by a group. The value is average value of all segments. The individual segment value is returned by cgroup accounting feature. 
 ```
-# select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+# select groupid, rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status;
  groupid |    rsgname    | num_running | cpu_usage 
 ---------+---------------+-------------+-----------
-    6437 | default_group | 0           | 0.00%
-    6438 | admin_group   | 1           | 0.16%
-   16385 | rg1           | 1           | 30.33%
-   16392 | rg2           | 1           | 58.74%
+    6437 | default_group | 0           | {"-1":0.00, "0":0.00, "1":0.00}
+    6438 | admin_group   | 1           | {"-1":0.01, "0":0.02, "1":0.02}
+   16385 | rg1           | 1           | {"-1":0.00, "0":0.30, "1":0.30}
+   16392 | rg2           | 1           | {"-1":0.00, "0":0.59, "1":0.59}
 ```
+cpu_usage is a json output to show the group cpu usage on each segment's host. in my environment, my segment 0 and 1 are on the same host, so their cpu usage is also same. -1 means the master node. 
+
 both rg1 and rg2 are using more cpu resource than their definition. rg2's usage is almost twice of rg1's. 
 
-When you start some busy queries in default_group, you will see that the query in default_group will immediately get its cpu allocation to run:
+When you start some busy queries in default_group, you will see that the query in default_group will immediately get its cpu allocation to run, while rg1 and rg2 cpu usage will shrink back to close to their limits:
 ```
-# select s.groupid, g.rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status s, pg_resgroup g where g.oid = s.groupid;
+# select groupid, rsgname, num_running, cpu_usage from gp_toolkit.gp_resgroup_status;
  groupid |    rsgname    | num_running | cpu_usage 
 ---------+---------------+-------------+-----------
-    6437 | default_group | 1           | 30.80%
-    6438 | admin_group   | 1           | 0.13%
-   16385 | rg1           | 1           | 19.50%
-   16392 | rg2           | 1           | 40.30%
+    6437 | default_group | 1           | {"-1":0.01, "0":0.31, "1":0.31}
+    6438 | admin_group   | 1           | {"-1":0.00, "0":0.00, "1":0.00}
+   16385 | rg1           | 1           | {"-1":0.01, "0":0.20, "1":0.20}
+   16392 | rg2           | 1           | {"-1":0.01, "0":0.40, "1":0.40}
 ``` 
 The cpu_usage in a group won't be exactly the same as your definition. In our testing, we saw some +/-5% difference sometimes, but the difference will automatically be tuned to close to its definition soon. So for long term statistics, cgroup works well on cpu resource allocation. 
 
