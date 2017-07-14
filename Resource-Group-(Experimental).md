@@ -221,4 +221,15 @@ A GUC gp_resource_group_cpu_limit is provided to define the maximum CPU for reso
 
 #### 6. Manage Memory
 #### 7. Drop resource group
-#### 8. Statistics
+Before you drop a resource group, there should not be a running queries in this group and there is no user assigned to this group:
+
+You can alter a user to use default group or assign to a new group:
+```
+alter role tom resource group none;
+alter role tom resource group rg2;
+```
+
+And then drop the drop by:
+```
+drop resource group rg1;
+```
