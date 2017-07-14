@@ -18,16 +18,16 @@ Users expect Greenplum clusters to be able to be upgrade from one version to the
 
 ## 2. Problems this Solves
 
-Enables users to upgrade the database through major version
-Validates the ability of pg_upgrade to handles database upgrades
-Runs pre-flight checks to ensure the database is in a state in which it can be upgraded
-Give estimations on amount of time to upgrade
+* Enables users to upgrade the database through major version
+* Validates the ability of pg_upgrade to handles database upgrades
+* Runs pre-flight checks to ensure the database is in a state in which it can be upgraded
+* Give estimations on amount of time to upgrade
 
 ## 3. Business Goals (why do this?)
 
-Enabling movement from older version to newer version promotes adoption of new features
-Not all users have the ability to do Backup&Restore of the database
-As the Greenplum codebase moves forward sunsetting older versions helps reduce the necessary knowledge footprint
+* Enabling movement from older version to newer version promotes adoption of new features
+* Not all users have the ability to do Backup&Restore of the database
+* As the Greenplum codebase moves forward sunsetting older versions helps reduce the necessary knowledge footprint
 
 ## 4. Preliminary Research (what do we need to know better)
 
