@@ -104,7 +104,7 @@ Optional. Default value is 20. Define the concurrent transactions that you want 
 
 Valid value range is [0, max_connections]. A value 0 means that no query will be allowed to run in this group. 
 
-The CPU and memory limit is a constraint per segment. For example, a physical node has 120G memory and Greenplum is allowed to use 100G of system memory (there will be a new GUC to config this setting). If the node has 4 segments, each segment can use 25G (100/4) memory. If you define a group with memory_limit = 0.5, this group will use 12.5G (25/2) memory in maximum. The same to the CPU management. 
+The CPU and memory limit is a constraint per segment. For example, a physical node has 120G memory and Greenplum is allowed to use 100G of system memory (there will be a new GUC to config this setting). If the node has 4 segments, each segment can use 25G (100/4) memory. If you define a group with memory_limit = 50, this group will use 12.5G (25/2) memory in maximum. The same to the CPU management. 
 
 There are two default resource groups default_group and admin_group. 
 
