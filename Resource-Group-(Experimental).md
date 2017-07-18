@@ -248,3 +248,8 @@ And then drop the resource group by:
 ```
 drop resource group rg1;
 ```
+### Known issues and limitations
+#### 1. Cannot run two instances of GPDB on the same cluster with resource group enabled
+we didn't create separate cgroup control files per instance now. Two instances will share the same cgroups control files. We will improve it later.
+#### 2. Kernel version requirements
+we found that panic might happen on some kernel versions, e.g. 3.10.0-327.28.2.el7.x86_64 (the default in RHEL 7.2). The latest release of RHEL 7.x series is 7.3, which uses kernel 3.10.0-514 by default and can't reproduce the issue. we recommend you use the latest version of your Linux distribution. 
