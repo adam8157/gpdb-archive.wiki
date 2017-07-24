@@ -1,4 +1,4 @@
-Below is a collection of papers which are the result of the development of GreenplumDB, the Orca query planner and other related technologies.
+Below is a collection of papers which are the result of the development of Greenplum Database, the Orca query planner and other related technologies.
 
 ## Greenplum and Orca
 
