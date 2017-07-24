@@ -24,6 +24,12 @@ Cost is not a reliable way to identify or manage resources. Cost is only relativ
 | Concurrency  | Transaction level  | Query level |
 | CPU | by percentage; use cgroups  | by priority |
 | Memory | better memory allocation and tracking | manage major operator memory usage |
+
+The following differences also need your attention:
+* queue a query
+Resource queue will only queue a query if there is no concurrency slot. Query might fail immediately if there is no minimal memory to run. Resource group will queue a query if there is no concurrency slot, or there is no available memory for query to execute. 
+* bypass resource management
+Resource queue defines some rules to bypass resource management (concurrency limit), e.g. super user, some types of statements. This creates additional complication. There are also new requirements to add or remove bypass for some conditions. Resource group puts everything under management including super users. Super users' statements will be routed to default resource group admin_group. If DBA wants to assign more or less resource to super users, DBA can just alter this group. 
 ### Milestones & Progress 
 * M0: Enable Resource group, SQL support, Assign group to a role (Completed)
 * M1: Manage Concurrency (Completed)
