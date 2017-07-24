@@ -19,7 +19,7 @@ Users expect Greenplum clusters to be able to be upgrade from one version to the
 ## 2. Problems this Solves
 
 * Enables users to upgrade the database through major version
-* Validates the ability of pg_upgrade to handles database upgrades
+* Validates the ability of pg_upgrade to handle database upgrades
 * Runs pre-flight checks to ensure the database is in a state in which it can be upgraded
 * Give estimations on amount of time to upgrade
 
@@ -32,7 +32,7 @@ Users expect Greenplum clusters to be able to be upgrade from one version to the
 ## 4. Preliminary Research (what do we need to know better)
 
 * Ability to leverage pg_upgrade as a solution for Greenplum
-* Which language to write the tool in that will allow for the features required, create a solid platform for reuse and interest developers in it’s creation
+* Which language to write the tool in that will allow for the features required, create a solid platform for reuse and interest developers in its creation
 * Metrics around time necessary to complete the upgrade
 * Preferences for CLI interactions and feedback
 
