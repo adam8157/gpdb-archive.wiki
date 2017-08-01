@@ -76,10 +76,19 @@ sudo yum install libcgroup
 sudo service cgconfig start
 ```
 
+For Suse 11+:
+```
+zypper install libcgroup-tools
+cgconfigparser -l /etc/cgconfig.d/gpdb.conf
+```
 (3) Confirm if the following directories exist with gpadmin:gpadmin as group and owner 
 ```
-ls -l /sys/fs/cgroup/cpu/gpdb
-ls -l /sys/fs/cgroup/cpuacct/gpdb
+ls -l <CGROUP MOUNT POINT>/cpu/gpdb
+ls -l <CGROUP MOUNT POINT>/cpuacct/gpdb
+```
+You can execute the following command to check your local CGROUP MOUNT POINT:
+```
+grep cgroup /proc/mounts
 ```
 #### 1. Enable Resource Group
 Before you can use resource group, you need to enable this GUC with gpconfig and restart the cluster: 
