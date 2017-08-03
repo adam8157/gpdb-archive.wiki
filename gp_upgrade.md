@@ -79,7 +79,7 @@ Parts of check/validate
 - object-count - count objects in the database and determine which are numerics. use this information to help estimate run time
 - estimate - produce estimate of upgrade runtime
 
-#### gp_upgrade prepare
+#### gp_upgrade prepare ( check/validate again + orchestration)
 
 gp_upgrade will guide the system to the proper state in order to enact the upgrade process. Where check is done days to weeks ahead of time. Prepare would happen immediately before the system upgrade. Many of the check pieces would be run again to ensure their state has not changed. In addition we add
 
@@ -88,23 +88,23 @@ gp_upgrade will guide the system to the proper state in order to enact the upgra
 - version validation - make sure the from and to version are compatible
 - block access - reconfigure pg_hba so we don't have anyone sneaking in and trying to start and change the DB
 
-#### gp_upgrade upgrade
+#### gp_upgrade upgrade ( orchestration )
 
 gp_upgrade at this point starts to upgrade the master and segment hosts. This is done by calling pg_upgrade on each of the postgres databases that make up the cluster. There will be options to use copy mode, which copies that data files and then transforms them or hard-link mode. Which create a link to the file and then transforms them. The second mode ( hard-link ) is a destructive mode in that one cannot reverse the process once it has been started as you are changing the format of the data files themselves the old database version would have used. 
 
 The process will be setup such that it runs on the master first and then runs in parallel on all of the primary segments. Once that is done running it would be possible to run the database as the master and primaries will all be converted. Additionally one could fall back to the old system by using the standby master and all of the mirror segments. A second part of the process would be to then upgrade the mirrors and then the standby master.
 
-#### gp_upgrade validate
+#### gp_upgrade validate ( check/validate + orchestration )
 
 This will be a set of tests to validate what has been upgraded matches what was originally there. Implementation paths here are still being discussed. Having matching object counts would be a first step. Checking number of rows per table would take this a bit deeper. Getting into doing an checksum of data in a table would be possible but we have generally found the time required to do this across hundreds of TBs of data is not something most are willing to wait for.
 
-#### gp_upgrade monitor
+#### gp_upgrade monitor ( monitoring )
 
 The overall goal here is a process to check in on how the pg_upgrade processes are running. It should give good feedback to the operator that is enacting the process and help keep them informed of how far along they are and in what state each of the process are. 
 
 We are having a realization while working on this that there is some work that can be done on the manner in which GPDB generally handles tasks it needs to enact across the cluster. We may look at an implementation of a shared cluster state agent we use for the process.
 
-#### gp_upgrade cleanup
+#### gp_upgrade cleanup ( cleanup )
 
 This phase will be do clean up the old GPDB version and associated files once it has been decided that the upgrade is successful. This might be run immediately after the upgrade or a user may wish to wait weeks or even months after the upgrade has happened to cleanup files.
 
