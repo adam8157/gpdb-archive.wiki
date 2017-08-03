@@ -268,3 +268,5 @@ drop resource group rg1;
 we didn't create separate cgroup control files per instance now. Two instances will share the same cgroups control files. We will improve it later.
 #### 2. Kernel version requirements
 we found that panic might happen on some kernel versions, e.g. 3.10.0-327.28.2.el7.x86_64 (the default in RHEL 7.2). The latest release of RHEL 7.x series is 7.3, which uses kernel 3.10.0-514 by default and can't reproduce the issue. we recommend you use the latest version of your Linux distribution. 
+
+Also some performance problems were seen in old kernels. e.g. we see that concurrent creation or dropping of resource group is a little slow in kernel 2.6.32-642.el6, while the problem is not reproducible in kernel 2.6.32-696.6.3.el6. 
