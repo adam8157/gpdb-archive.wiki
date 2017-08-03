@@ -62,6 +62,53 @@ Jesse has been asked to look at ways to upgrade their Greenplum cluster and she 
 
 gp_upgrade is being broken into 4 large tracks of work: check/validate, orchestration, monitoring and cleanup. 
 
+#### gp_upgrade check/validate
+
+gp_upgrade will perform a variety of checks to see if the database cluster is in a state where it could be upgraded. The intention here is to help the database administrator have the system in the best possible state before embarking upon an upgrade and to help estimate that amount of time needed to do an upgrade.
+
+Parts of check/validate
+
+- capture cluster config from master
+- version validation, to make sure we can upgrade this version
+- determine state of all segments and master ( currently in optimal primary/mirror state )
+- get addons list - check for packages to help determine what needs to be done with them during upgrade
+- disk-space - determine amount of disk space on cluster ( upgrade will write new files )
+- catalog-health - look for a clean catalog ( gpcheckcat ) that doesn't have errors
+- stats - collect stats on databases, tables, users
+- vac-stats - look for last time tables were vac'd to determine if a pre-upgrade vac could optimize downtime
+- object-count - count objects in the database and determine which are numerics. use this information to help estimate run time
+- estimate - produce estimate of upgrade runtime
+
+#### gp_upgrade prepare
+
+gp_upgrade will guide the system to the proper state in order to enact the upgrade process. Where check is done days to weeks ahead of time. Prepare would happen immediately before the system upgrade. Many of the check pieces would be run again to ensure their state has not changed. In addition we add
+
+- config-target - capture ( and potentially create ) configuration information for the cluster which we are upgrading to
+- state-target - ensure target health is in alignment with the source health. We are copying files from one master/segment directory to the new versions master/segment directory so they need to be in sync
+- version validation - make sure the from and to version are compatible
+- block access - reconfigure pg_hba so we don't have anyone sneaking in and trying to start and change the DB
+
+#### gp_upgrade upgrade
+
+gp_upgrade at this point starts to upgrade the master and segment hosts. This is done by calling pg_upgrade on each of the postgres databases that make up the cluster. There will be options to use copy mode, which copies that data files and then transforms them or hard-link mode. Which create a link to the file and then transforms them. The second mode ( hard-link ) is a destructive mode in that one cannot reverse the process once it has been started as you are changing the format of the data files themselves the old database version would have used. 
+
+The process will be setup such that it runs on the master first and then runs in parallel on all of the primary segments. Once that is done running it would be possible to run the database as the master and primaries will all be converted. Additionally one could fall back to the old system by using the standby master and all of the mirror segments. A second part of the process would be to then upgrade the mirrors and then the standby master.
+
+#### gp_upgrade validate
+
+This will be a set of tests to validate what has been upgraded matches what was originally there. Implementation paths here are still being discussed. Having matching object counts would be a first step. Checking number of rows per table would take this a bit deeper. Getting into doing an checksum of data in a table would be possible but we have generally found the time required to do this across hundreds of TBs of data is not something most are willing to wait for.
+
+#### gp_upgrade monitor
+
+The overall goal here is a process to check in on how the pg_upgrade processes are running. It should give good feedback to the operator that is enacting the process and help keep them informed of how far along they are and in what state each of the process are. 
+
+We are having a realization while working on this that there is some work that can be done on the manner in which GPDB generally handles tasks it needs to enact across the cluster. We may look at an implementation of a shared cluster state agent we use for the process.
+
+#### gp_upgrade cleanup
+
+This phase will be do clean up the old GPDB version and associated files once it has been decided that the upgrade is successful. This might be run immediately after the upgrade or a user may wish to wait weeks or even months after the upgrade has happened to cleanup files.
+
+
 ## 6. Risks and Unknowns
 
 Go as a programming language is new to Greenplum Database but provides a new set of capabilities and untangles some of the issues we have seen with using Python on the system. It also opens up the database to a new set of contributors to the ecosystem. 
