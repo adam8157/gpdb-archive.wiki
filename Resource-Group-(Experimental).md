@@ -117,9 +117,9 @@ Mandatory. Integer. Define the percentage CPU that you want to allocate to this 
 ##### MEMORY_LIMIT
 Mandatory. Integer. Define the percentage memory you want to allocate to this group. valid value range is (0, 100). the summary of all resource group memory_limit should not more than 100. 
 ##### MEMORY_SHARED_QUOTA
-Optional. Integer. Define the percentage memory you want all queries in this group to share. valid value range is [0,100). 
+Optional. Integer. Default value is 20. Define the percentage memory you want all queries in this group to share. valid value range is [0,100). 
 ##### MEMORY_SPILL_RATIO
-Optional. Integer. Define the percentage memory you want the queries to start spilling to file.  valid value range is (0,100). The sum of MEMORY_SHARED_QUOTA and MEMORY_SPILL_RATIO should be less than 100. 
+Optional. Integer. Default value is 30. Define the percentage memory you want the queries to start spilling to file.  valid value range is (0,100). The sum of MEMORY_SHARED_QUOTA and MEMORY_SPILL_RATIO should be less than 100. 
 ##### CONCURRENCY
 Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
@@ -127,7 +127,7 @@ Valid value range is [0, max_connections]. A value 0 means that no query will be
 
 The CPU and memory limit is a constraint per segment. For example, a physical node has 120G memory and Greenplum is allowed to use 100G of system memory (there will be a new GUC to config this setting). If the node has 4 segments, each segment can use 25G (100/4) memory. If you define a group with memory_limit = 50, this group will use 12.5G (25/2) memory in maximum. The same to the CPU management. 
 
-There are two default resource groups default_group and admin_group. 
+There are two default resource groups default_group and admin_group. Default groups can be altered but cannot be dropped. 
 
 You can check gp_resgroup_config view for all group settings. There are several fields proposed_* in this view and their purpose will be explained in managing concurrency and memory section.  
 ```
@@ -278,14 +278,14 @@ So resource group will have the following memory allocation on any segment:
 resource_group_memory_per_segment = total_segment_memory*memory_limit/100 = 5.2*30/100 = 1.56G
 ``` 
 For every transaction in this group, memory limit will:  include two parts:
-1) Fixed memory quota
+1) **Fixed memory quota:**
 Fixed memory quota will be allocated to this transaction dedicatedly and cannot be used by other transactions. This part will be 
 ```
 transaction_fixed_memory_per_segment = resource_group_memory_per_segment * (100-memory_shared_quota)/(100*concurrency) 
                                      = 1.56 * (100 - 20)/ (100*5)
                                      ~= 250M
 ```
-2) Shared memory quota
+2) **Shared memory quota:**
 Shared memory quota will be shared by all running transactions in this group, and first come first serve if available. This part of memory cannot be guaranteed.  
 ```
 transaction_shared_memory_per_segment = resource_group_memory_per_segment * memory_shared_quota)/100
@@ -311,19 +311,31 @@ When query keeps requesting memory until transaction_fixed_memory_per_segment, a
 With memory management design as described above, resource group is trying to keep memory resource isolation between resource groups, and between queries in the same group. 
 
 Here are some practice suggestions:
-1) Don't set memory_shared_quota to close 100. 
+1) **Be caution to set memory_shared_quota to close 100:** 
 This will cause fixed memory part almost 0 and transaction_initial_quota_per_segment might be very small to run most of the queries. 
-2) Don't set memory_spill_ratio to very large value
+2) **Be caution to set memory_spill_ratio to very large value:**
 This will cause large transaction_initial_quota_per_segment and many queries might use too much memory, run out of its slot memory limit, or resource group memory limit, and eventually fail. 
-3) Tune memory_shared_quota 
+3) **Tune memory_shared_quota:** 
 Please consider the workload for your resource group when set memory_shared_quota. If almost all queries will require similar memory size, memory_shared_quota could be as small as 0. If your resource group will support mixed workload with small memory queries and large memory queries, you can set memory_shared_quota to relatively large value so that small memory queries can run with fixed part memory only, while large memory queries can use both fixed part and shared part. 
 
-In case that some specific queries need much more memory, you can set a even larger MEMORY_SPILL_RATIO in your session so that this GUC can only apply for the following queries: 
+In case that some specific queries need more memory, you can even set a larger MEMORY_SPILL_RATIO in your session so that this GUC can only apply for the following queries: 
 ```
 set MEMORY_SPILL_RATIO=60
 ```
-Please keep in mind that this session GUC will only help to allocate large transaction_initial_quota_per_segment, your single query in single transaction cannot use more than transaction_memory_per_segment yet.
+Please keep in mind that this session GUC will only help to allocate large transaction_initial_quota_per_segment, your single query in single transaction cannot use more than transaction_memory_per_segment limit yet.
 
+If you want to see memory usage in all groups, please execute:
+```
+tom=# select rsgname, groupid, memory_usage from gp_toolkit.gp_resgroup_status;
+    rsgname    | groupid |       memory_usage       
+---------------+---------+--------------------------
+ default_group |    6437 | {"-1":0, "0":0, "1":0}
+ admin_group   |    6438 | {"-1":1, "0":1, "1":1}
+ rg1           |   16408 | {"-1":2, "0":46, "1":47}
+ rg2           |   16435 | {"-1":0, "0":0, "1":0}
+ rg3           |   49793 | {"-1":0, "0":0, "1":0}
+```
+The memory output is a json string with segment id as key. for example, for resource group rg1, segment 0 memory usage is 46M now. 
 
 #### 7. Drop resource group
 Before you drop a resource group, there should not be a running queries in this group and there is no user assigned to this group:
