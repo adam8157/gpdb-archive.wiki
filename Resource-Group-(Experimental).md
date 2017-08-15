@@ -273,20 +273,20 @@ If your resource group rg1 has the following definition:
 ```
 create resource group rg1 with (concurrency=5, cpu_rate_limit=20, memory_limit=30, memory_shared_quota=20, memory_spill_ratio=30);
 ```
-So resource group will have the following memory allocation on any segment:
+resource group rg1 will have the following memory allocation on each segment:
 ```
 resource_group_memory_per_segment = total_segment_memory*memory_limit/100 = 5.2*30/100 = 1.56G
 ``` 
-For every transaction in this group, memory limit will:  include two parts:
+For every transaction in this group, memory limit will include two parts:
 1) **Fixed memory quota:**
-Fixed memory quota will be allocated to this transaction dedicatedly and cannot be used by other transactions. This part will be 
+Fixed memory quota will be allocated to this transaction dedicatedly, guaranteed and cannot be used by any other transactions. This part will be 
 ```
 transaction_fixed_memory_per_segment = resource_group_memory_per_segment * (100-memory_shared_quota)/(100*concurrency) 
                                      = 1.56 * (100 - 20)/ (100*5)
                                      ~= 250M
 ```
 2) **Shared memory quota:**
-Shared memory quota will be shared by all running transactions in this group, and first come first serve if available. This part of memory cannot be guaranteed.  
+Shared memory quota will be shared by all running transactions in this group, and first come first serve if available. This part of memory cannot be guaranteed to specific transactions in this group.  
 ```
 transaction_shared_memory_per_segment = resource_group_memory_per_segment * memory_shared_quota)/100
                                       = 1.56 * 20/ 100
@@ -300,21 +300,21 @@ transaction_memory_per_segment = transaction_fixed_memory_per_segment + transact
                                = 550M. 
 ```
 
-For any new transaction, we allocate some initial memory quota according to memory_spill_ratio:
+For any new transaction, GPDB allocates some initial memory quota according to memory_spill_ratio:
 ```
 transaction_initial_quota_per_segment = (resource_group_memory_per_segment * MEMORY_SPILL_RATIO)/(100*concurrency)
                                       = (1.56 * 30)/(100*5) 
                                       ~= 94M
 ```
-The 94M initial memory quota will be used by all of memory intensive and non-intensive operators in a query statement. GPDB might have different memory allocation algorithm to these operators according to the GUC setting gp_resgroup_memory_policy (auto or eager_free, this GUC and its values keep the similar semantic as resource queue). Once an memory intensive operator memory usage reaches its quota limit, this operator will start to spill to files. After the operators start to spill file, the query memory usage might keep increasing. That is why transaction_initial_quota_per_segment is even smaller than transaction_fixed_memory_per_segment.
+The 94M initial memory quota will be used by all of memory intensive and non-intensive operators in a query statement. GPDB might have different memory allocation algorithm to these operators according to the GUC setting gp_resgroup_memory_policy (auto or eager_free, this GUC and its values keep the similar semantic meaning and logic as resource queue). Once memory usage of a memory intensive operator reaches its quota limit, this operator will start to spill to files. After the operators start to spill file, the query memory usage might keep increasing. That is why transaction_initial_quota_per_segment is smaller than transaction_fixed_memory_per_segment.
 
-When query keeps requesting memory until transaction_fixed_memory_per_segment, all the request should be satisfied as this fixed part of memory is kind of reserved for this query. If the query still needs more memory,  GPDB will check if there are available shared memory for this group. If there are available shared memory, the request will be successful and the query can continue to run. Otherwise, the request will fail and query will fail immediately. 
+When query keeps requesting memory until transaction_fixed_memory_per_segment limit is hit, all the memory requests should be satisfied as this fixed part of memory is reserved for this query. If the query still needs more memory,  GPDB will check if there are available shared memory in this group. If there are available shared memory, the request will be successful and the query can continue to run. Otherwise, the request will fail and query will also fail immediately. 
 
 With memory management design as described above, resource group is trying to keep memory resource isolation between resource groups, and between queries in the same group. 
 
 Here are some practice suggestions:
-1) **Be caution to set memory_shared_quota to close 100:** 
-This will cause fixed memory part almost 0 and transaction_initial_quota_per_segment might be very small to run most of the queries. 
+1) **Be caution to set memory_shared_quota to close to 100:** 
+This will cause fixed memory part almost 0 and transaction_initial_quota_per_segment might be too small to run most of the queries. 
 2) **Be caution to set memory_spill_ratio to very large value:**
 This will cause large transaction_initial_quota_per_segment and many queries might use too much memory, run out of its slot memory limit, or resource group memory limit, and eventually fail. 
 3) **Tune memory_shared_quota:** 
