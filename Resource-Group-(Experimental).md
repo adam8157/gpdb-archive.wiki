@@ -256,7 +256,7 @@ The cpu_usage in a group won't be exactly the same as your definition. In our te
 A GUC gp_resource_group_cpu_limit is provided to define the maximum CPU for resource group. The default value is 0.9, which means 90% of system CPU resource will be used by resource group. The left 10% will be for kernel process and GPDB system process. If you are running other workload on GPDB cluster, please consider to set lower value for this GUC. 
 
 #### 6. Manage Memory
-We introduced two new property in resource group to ensure both high memory utilization and fair memory usage of all queries in the same group. MEMORY_SPILL_RATIO is a memory usage threshold for any of memory intensive operators to start spilling to files. MEMORY_SHARED_QUOTA allocates shared memory percentage so that all queries in the group can request as much as possible. 
+We introduced two new properties in resource group to ensure both high memory utilization and fair memory usage of all queries in the same group. MEMORY_SPILL_RATIO is a memory usage threshold for any of memory intensive operators to start spilling to files. MEMORY_SHARED_QUOTA allocates shared memory percentage so that all queries in the group can request as need if available. 
 
 The GUC gp_resource_group_memory_limit is used to limit how many percentage of system total memory will be managed by resource group. The default value is 0.9.
 
@@ -293,9 +293,36 @@ transaction_shared_memory_per_segment = resource_group_memory_per_segment * memo
                                       ~= 300M
 ```
 
-So in theory, the maximum memory for a transaction on one segment will be 250+300 = 550M. 
+So in theory, the maximum memory for a transaction on one segment will be:
+```
+transaction_memory_per_segment = 250+300 = 550M. 
+```
 
+For any new transaction, we allocate some initial memory quota according to memory_spill_ratio:
+```
+transaction_initial_quota_per_segment = (resource_group_memory_per_segment * MEMORY_SPILL_RATIO)/(100*concurrency)
+                                      = (1.56 * 30)/(100*5) 
+                                      ~= 94M
+```
+The 94M initial memory quota will be used by all of memory intensive and non-intensive operators in a query statement. GPDB might have different memory allocation algorithm to these operators according to the GUC setting gp_resgroup_memory_policy (auto or eager_free, this GUC and its values keep the similar semantic as resource queue). Once an memory intensive operator memory usage reaches its quota limit, this operator will start to spill to files. After the operators start to spill file, the query memory usage might keep increasing. That is why transaction_initial_quota_per_segment is even smaller than transaction_fixed_memory_per_segment.
 
+When query keeps requesting memory until transaction_fixed_memory_per_segment, all the request should be satisfied as this fixed part of memory is kind of reserved for this query. If the query still needs more memory,  GPDB will check if there are available shared memory for this group. If there are available shared memory, the request will be successful and the query can continue to run. Otherwise, the request will fail and query will fail immediately. 
+
+With memory management design as described above, resource group is trying to keep memory resource isolation between resource groups, and between queries in the same group. 
+
+Here are some practice suggestions:
+1) Don't set memory_shared_quota to close 100. 
+This will cause fixed memory part almost 0 and transaction_initial_quota_per_segment might be very small to run most of the queries. 
+2) Don't set memory_spill_ratio to very large value
+This will cause large transaction_initial_quota_per_segment and many queries might use too much memory, run out of its slot memory limit, or resource group memory limit, and eventually fail. 
+3) Tune memory_shared_quota 
+Please consider the workload for your resource group when set memory_shared_quota. If almost all queries will require similar memory size, memory_shared_quota could be as small as 0. If your resource group will support mixed workload with small memory queries and large memory queries, you can set memory_shared_quota to relatively large value so that small memory queries can run with fixed part memory only, while large memory queries can use both fixed part and shared part. 
+
+In case that some specific queries need much more memory, you can set a even larger MEMORY_SPILL_RATIO in your session so that this GUC can only apply for the following queries: 
+```
+set MEMORY_SPILL_RATIO=60
+```
+Please keep in mind that this session GUC will only help to allocate large transaction_initial_quota_per_segment, your single query in single transaction cannot use more than transaction_memory_per_segment yet.
 
 
 #### 7. Drop resource group
