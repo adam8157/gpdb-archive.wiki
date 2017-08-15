@@ -295,7 +295,9 @@ transaction_shared_memory_per_segment = resource_group_memory_per_segment * memo
 
 So in theory, the maximum memory for a transaction on one segment will be:
 ```
-transaction_memory_per_segment = 250+300 = 550M. 
+transaction_memory_per_segment = transaction_fixed_memory_per_segment + transaction_shared_memory_per_segment
+                               = 250+300 
+                               = 550M. 
 ```
 
 For any new transaction, we allocate some initial memory quota according to memory_spill_ratio:
