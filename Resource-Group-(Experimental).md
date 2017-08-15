@@ -107,6 +107,8 @@ CREATE RESOURCE GROUP name WITH (option [...])
    where option can be:
         CPU_RATE_LIMIT cpu_rate_limit [, ...]
     	| MEMORY_LIMIT memory_limit [, ...]
+        | [ MEMORY_SHARED_QUOTA memory_shared_auota [, ...] ]
+        | [ MEMORY_SPILL_RATIO memory_spill_ratio [, ...]
         | [ CONCURRENCY concurrency [, ...] ]
 ```
 Here are the description, restrictions, and valid value for these options:
@@ -114,6 +116,10 @@ Here are the description, restrictions, and valid value for these options:
 Mandatory. Integer. Define the percentage CPU that you want to allocate to this group. valid value range is (0, 100). the summary of all resource group cpu_rate_limit should not more than 100. 
 ##### MEMORY_LIMIT
 Mandatory. Integer. Define the percentage memory you want to allocate to this group. valid value range is (0, 100). the summary of all resource group memory_limit should not more than 100. 
+##### MEMORY_SHARED_QUOTA
+Optional. Integer. Define the percentage memory you want all queries in this group to share. valid value range is [0,100). 
+##### MEMORY_SPILL_RATIO
+Optional. Integer. Define the percentage memory you want the queries to start spilling to file.  valid value range is (0,100). The sum of MEMORY_SHARED_QUOTA and MEMORY_SPILL_RATIO should be less than 100. 
 ##### CONCURRENCY
 Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
@@ -250,6 +256,48 @@ The cpu_usage in a group won't be exactly the same as your definition. In our te
 A GUC gp_resource_group_cpu_limit is provided to define the maximum CPU for resource group. The default value is 0.9, which means 90% of system CPU resource will be used by resource group. The left 10% will be for kernel process and GPDB system process. If you are running other workload on GPDB cluster, please consider to set lower value for this GUC. 
 
 #### 6. Manage Memory
+We introduced two new property in resource group to ensure both high memory utilization and fair memory usage of all queries in the same group. MEMORY_SPILL_RATIO is a memory usage threshold for any of memory intensive operators to start spilling to files. MEMORY_SHARED_QUOTA allocates shared memory percentage so that all queries in the group can request as much as possible. 
+
+The GUC gp_resource_group_memory_limit is used to limit how many percentage of system total memory will be managed by resource group. The default value is 0.9.
+
+For example, a segment node has 30G physical memory and 8G SWAP space with overcommit ratio 50, then the system total memory will be:
+```
+total_memory = total_RAM * overcommit_ratio/100 + total_Swap = 30*0.5 + 8 = 23G
+```
+With default GUC gp_resource_group_memory_limit 0.9 and suppose that there are 4 segments on this node, the total memory for a segment will be: 
+```
+total_segment_memory = total_memory * gp_resource_group_memory_limit/segment_count = 23*0.9/4 = 5.2G 
+```
+
+If your resource group rg1 has the following definition:
+```
+create resource group rg1 with (concurrency=5, cpu_rate_limit=20, memory_limit=30, memory_shared_quota=20, memory_spill_ratio=30);
+```
+So resource group will have the following memory allocation on any segment:
+```
+resource_group_memory_per_segment = total_segment_memory*memory_limit/100 = 5.2*30/100 = 1.56G
+``` 
+For every transaction in this group, memory limit will:  include two parts:
+1) Fixed memory quota
+Fixed memory quota will be allocated to this transaction dedicatedly and cannot be used by other transactions. This part will be 
+```
+transaction_fixed_memory_per_segment = resource_group_memory_per_segment * (100-memory_shared_quota)/(100*concurrency) 
+                                     = 1.56 * (100 - 20)/ (100*5)
+                                     ~= 250M
+```
+2) Shared memory quota
+Shared memory quota will be shared by all running transactions in this group, and first come first serve if available. This part of memory cannot be guaranteed.  
+```
+transaction_shared_memory_per_segment = resource_group_memory_per_segment * memory_shared_quota)/100
+                                      = 1.56 * 20/ 100
+                                      ~= 300M
+```
+
+So in theory, the maximum memory for a transaction on one segment will be 250+300 = 550M. 
+
+
+
+
 #### 7. Drop resource group
 Before you drop a resource group, there should not be a running queries in this group and there is no user assigned to this group:
 
