@@ -34,8 +34,8 @@ Resource queue defines some rules to bypass resource management (concurrency lim
 * M0: Enable Resource group, SQL support, Assign group to a role (Completed)
 * M1: Manage Concurrency (Completed)
 * M2: Manage CPU (Completed)
-* M3: Manage Memory (In-progress)
-* M4: MVP release
+* M3: Manage Memory (Completed)
+* M4: MVP release (In-progress)
 
 ***
 
@@ -119,7 +119,7 @@ Mandatory. Integer. Define the percentage memory you want to allocate to this gr
 ##### MEMORY_SHARED_QUOTA
 Optional. Integer. Default value is 20. Define the percentage memory you want all queries in this group to share. valid value range is [0,100). 
 ##### MEMORY_SPILL_RATIO
-Optional. Integer. Default value is 30. Define the percentage memory you want the queries to start spilling to file.  valid value range is (0,100). The sum of MEMORY_SHARED_QUOTA and MEMORY_SPILL_RATIO should be less than 100. 
+Optional. Integer. Default value is 30. Define the percentage memory you want the queries to start spilling to file.  valid value range is (0,100). The sum of MEMORY_SHARED_QUOTA and MEMORY_SPILL_RATIO should be less than 100 (We also evaluate to remove this constraint). 
 ##### CONCURRENCY
 Optional. Default value is 20. Define the concurrent transactions that you want this group to run at the same time, including active and idle transactions. If there are more transactions assigned to this group, they will be queued on this group. When one of running transactions is finished, the earliest pending transaction will be picked to execute. 
 
