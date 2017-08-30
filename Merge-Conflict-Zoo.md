@@ -170,18 +170,18 @@ the compiler will remind us to do that.
 static Oid
 lo_import_internal(text *filename, Oid lobjOid)
 {
-	File		fd;
-	int			nbytes,
-				tmp;
-	char		buf[BUFSIZE];
-	char		fnamebuf[MAXPGPATH];
-	LargeObjectDesc *lobj;
+    File        fd;
+    int         nbytes,
+                tmp;
+    char        buf[BUFSIZE];
+    char        fnamebuf[MAXPGPATH];
+    LargeObjectDesc *lobj;
 <<<<<<< HEAD
-	Oid			oid;
+    Oid         oid;
 
 =======
-	Oid	oid;
-	
+    Oid oid;
+    
 >>>>>>> eca1388629facd9e65d2c7ce405e079ba2bc60c4
 ```
 
