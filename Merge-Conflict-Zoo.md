@@ -202,3 +202,9 @@ Keep the correctly indented version, to avoid unnecessary code churn. Taking the
 mis-indented version wouldn't be too bad either, as it will get fixed later when we merge
 the pgindent run commit, but let's avoid the unnecessary back-and-forth.
 
+## pg_dump and cdb_dump
+
+The `pg_dump` binary is to a large extent duplicated into `cdb_dump`, a Greenplum specific
+dump utility. The code in `src/bin/pg_dump/cdb` contains large portions of the `pg_dump`
+code and must be kept in sync with API changes and new objects. While `cdb_dump` is being
+actively replaced, it still needs to be maintained until killed.
