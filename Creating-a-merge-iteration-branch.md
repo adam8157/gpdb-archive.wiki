@@ -24,7 +24,7 @@ git remote add gpdbmaster git@github.com:greenplum-db/gpdb.git
 git fetch gpdbmaster
 git rebase gpdbmaster/master
 git checkout -b iteration_<n>
-git merge <sha1 of commit for iteration>
+git merge -Xpatience <sha1 of commit for iteration>
 ```
 ### Post-merge cleanups
 
