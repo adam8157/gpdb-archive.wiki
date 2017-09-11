@@ -1,3 +1,13 @@
+# Overall workflow
+
+1. Merge the next _n_ commits from PostgreSQL into a branch
+2. Commit the merge as is with all merge conflicts
+3. Push to a public fork where multiple people can hack on resolving the conflicts
+4. Fix all conflicts
+5. Continuously rebase branch on top of Greenplum master and hack to make ICW green
+6. When ICW is green and branch is rebased, redo the merge command from step 1 and use the diff as a template for committing a clean merge commit where all conflicts get resolved in a single merge commit
+7. Goto 1.
+
 # Backported code
 
 Some of the code in GPDB has already been backported from a later versions of PostgreSQL. That causes
