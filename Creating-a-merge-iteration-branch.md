@@ -50,7 +50,7 @@ git merge origin/master
 This creates a merge commit in the iteration branch, and will probably introduce new merge conflicts. You can fix them on the spot if they're not too difficult, or commit the merge conflict markers again and fix later.
 
 
-# Creating a PR, for integrating into the master branch
+# Squashing the changes, for integrating into the master branch
 
 If `iteration_1` is the iteration branch you're working on:
 
@@ -59,7 +59,7 @@ git checkout origin/master -b iteration_1_rebased
 git merge <postgres commit id> # This is the PostgreSQL commit ID we're merging with.
 git reset iteration_1 .
 git checkout .
-git commit
+git commit # Write a commit message for the merge commit, summarizing the changes.
 ```
 
 Note: it's important that the iteration branch is up-to-date with GPDB master before doing this. Follow the "Updating the Iteration branch with concurrent GPDB changes" instructions to do that.
