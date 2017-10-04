@@ -43,7 +43,7 @@ gp_upgrade is a utility that will be written in Go in order to prep a Greenplum 
  
 ### Implementation details
 
-gp_upgrade will use an [orchestration framework](Orchestration Framework.md) to help manage the Greenplum Database
+gp_upgrade will use an [orchestration framework](Orchestration-Framework.md) to help manage the Greenplum Database
 
 gp_upgrade will be developed in a branch in the main Greenplum DB repository. In this manner development can be done in the open and not cause a major addition to the GPDB codebase (Go) until the utility enters a state in which it brings value.
 
