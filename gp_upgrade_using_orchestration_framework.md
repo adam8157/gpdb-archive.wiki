@@ -1,6 +1,6 @@
 Example of usage of Orchestration Framework, using gp_upgrade
 
-**gp_ugrade** has several subcommands that represent steps in the upgrade process.  Below are descriptions of each, with references to how the [Orchestration Framework](https://docs.google.com/document/d/1F8wGQHIMemXqfO0TY9dSRIHI1W_2cuwxvcRRwSG9AEw/edit?ts=59caea09), and in particular the sidecar DB, are employed during an upgrade. The steps below are described out of order in which they will proceed, to help with formatting images. Each step except the very first, "check" step, relies on the ones before it, and have validation via reading the upgrade status in the sidecar DB that the previous, required step was completed successfully.
+**gp_ugrade** has several subcommands that represent steps in the upgrade process.  Below are descriptions of each, with references to how the [Orchestration Framework](Orchestration-Framework), and in particular the sidecar DB, are employed during an upgrade. The steps below are described out of order in which they will proceed, to help with formatting images. Each step except the very first, "check" step, relies on the ones before it, and have validation via reading the upgrade status in the sidecar DB that the previous, required step was completed successfully.
 
 # gp_upgrade upgrade
 
