@@ -11,7 +11,7 @@ Plan Incepted
 
 Feature Released
 [Pending | **In-Progress** | Complete]
-
+
 ## 1. Summary
 
 Users expect Greenplum clusters to be able to be upgrade from one version to the next in order to take advantage of the latest features. Within a minor release the stance is that there are no incompatible pieces which would prevent a user from replacing the binary from one version to the other. When major upgrades take place though we are allowed to break this convention in order to make catalog changes, filesystem changes and reformat the format of the data saved on disk. The PostgreSQL utility pg_upgrade provides the ability to do this on a single database, the goal of the gp_upgrade feature is to create a tool that coordinates this in a Greenplum Cluster.
@@ -42,6 +42,8 @@ Users expect Greenplum clusters to be able to be upgrade from one version to the
 gp_upgrade is a utility that will be written in Go in order to prep a Greenplum Database cluster for upgrade. Execute pg_upgrade in a distributed manner and then do a final cleanup of the database. 
  
 ### Implementation details
+
+gp_upgrade will use an [orchestration framework](orchestration_framework.md) to help manage the Greenplum Database
 
 gp_upgrade will be developed in a branch in the main Greenplum DB repository. In this manner development can be done in the open and not cause a major addition to the GPDB codebase (Go) until the utility enters a state in which it brings value.
 
