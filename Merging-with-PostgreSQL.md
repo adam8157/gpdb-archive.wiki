@@ -34,23 +34,7 @@ can put some #ifdefs in outfuncs.c and readfuncs.c so that we can
 compile those files twice, with different READ_* and WRITE_* macros, to 
 produce the same code that we have in outfast.c and readfast.c.
 
-## CaQL
-
-Most syscache lookups in Greenplum have been converted to use the 
-so-called caql interface, with simplified SQL queries against the 
-catalog tables. The CaQL system performs the same syscache lookups, or 
-scans the catalog tables with systable_beginscan.
-
-That's going to create a lot of merge conflicts. There is no particular 
-advantage to using CaQL over direct SearchSysCache calls, so in new 
-code, there's no point in converting SearchSysCache calls to CaQL 
-anymore. But we also don't need to rip out and replace all existing CaQL 
-calls right now. I suggest that we replace CaQL lookups with the 
-upstream version whenever we get a merge conflict and have to touch a 
-piece of code, to make future merges easier. But no need to touch 
-lookups when there's no conflict.
-
-##CVS tags and Copyright notices
+## CVS tags and Copyright notices
 
 There are a lot of trivial conflicts from the $PostgreSQL$ tags in file
 headers:
