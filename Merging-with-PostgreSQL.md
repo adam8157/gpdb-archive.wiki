@@ -4,7 +4,7 @@ Greenplum is a fork of PostgreSQL. After it was forked from PostgreSQL 8.2, a lo
 
 The plan is to merge PostgreSQL 8.3, then 8.4, then 9.0, and so forth into Greenplum. In theory, this means doing "git merge pgsql/REL8_3_0", and fixing all the merge conflicts until the regression tests pass again. In practice, of course, it's a bit more complicated.
 
-##Tracking which upstream patches are applicable or not:
+## Tracking which upstream patches are applicable or not:
 https://docs.google.com/spreadsheets/d/1dDDDqV4ysVmDHjzLPjZGO6IMJO5DKldbgIZv8x3uMJQ/edit?usp=sharing.
 
 When we start doing the merge, we will update this spreadsheet as we go.
@@ -15,7 +15,7 @@ The current status is that we have merged all of 8.3 (including the final minor 
 
 # Things we can do before we start merging
 
-##src/backend/nodes
+## src/backend/nodes
 
 Every time a new field is added/removed in one of the parse or plan tree 
 structs, its read/out/equal functions need to be adjusted accordingly. 
