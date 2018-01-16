@@ -1,8 +1,8 @@
 ## Milestone
-* Basic Functionality ready: Run simple functions in container (in-progress)
-* Full Functionality ready: Run complex functions in container
-* User Experience Improvement  
-* Resource Management 
+* Basic Functionality ready: Run simple functions in container (finished)
+* Full Functionality ready: Run complex functions in container (finished)
+* User Experience Improvement  (finished)
+* Resource Management (in-progress)
 
 ## User Guide
 To setup an environment to test PL/Container, you should follow the steps as belows:
