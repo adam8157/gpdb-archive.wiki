@@ -1,0 +1,1 @@
+If you are interested in how merging with newer versions of Postgres is happening there is a seperate repo where that work is occurring.  Somewhat detailed explanation of the process is kept in the wiki there. [Merge repo wiki](https://github.com/greenplum-db/gpdb-postgres-merge/wiki)
