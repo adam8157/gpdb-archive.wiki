@@ -1,3 +1,5 @@
+October 2017
+
 An Orchestration Framework for gpupgrade, gpstart, gpstop, and similar cluster-wide Greenplum utilities.
 
 Operating a Greenplum (GPDB) cluster often requires sending the same command to each segment. This document **_proposes_** an orchestration framework for such communication, including a "sidecar" database and an important “push” channel from segment host to master, to facilitate cloud-native operation of GPDB.
