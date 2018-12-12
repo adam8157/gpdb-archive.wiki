@@ -4,6 +4,7 @@ This Wiki page includes the latest explanation of greenplum diskquota design
 * [Postgresql Diskquota](#postgresql-diskquota)
 * [What Is Diskquota](#what-is-diskquota)
 * [Design Of Diskquota](#design-of-diskquota)
+* [How to use Diskquota](#how-to-use-diskquota)
 * [Known Issue](#known-issue)
 
 
@@ -19,6 +20,8 @@ Greenplum diskquota follows the most of design of postgresql diskquota. At the s
 
 # What Is Diskquota
 Greenplum Diskquota is an extension to control the disk usage for database objects like schemas or roles. DBA could set the quota limit for a schema or a role on a database. Then diskquota worker process will maintain the diskquota model, which includes the current disk usage of each schema or role in the database and the blacklist of schema and role whose quota limit is reached. Loading data into tables, whose schema or role is in diskquota blacklist, will be cancelled.
+
+Diskquota is a soft limit of disk usage. On one hand it has some delay to detect the schemas or roles whose quota limit is exceeded. The delay also exists when you drop/truncate/vacuum full a table. On the other hand, 'soft limit' supports two kinds of enforcement:  Query loading data into out-of-quota schema/role will be forbidden before query is running. Query loading data into schema/role with rooms will be cancelled when the quota limit is reached dynamically during the query is running.
 
 # Design Of Diskquota
 To implement diskquota feature, we split the functionality into four parts.
@@ -90,7 +93,7 @@ Quota Enforcement Operator is also implemented as hooks. Hook functions will che
 
 The 'before query run' hook is implemented at ExecutorCheckPerms_hook in function ExecCheckRTPerms().
 
-The 'during query run' hook is implemented at DispatcherCheckPerms_hook in Dispatcher function checkDispatchResult(). 
+The 'during query run' hook is implemented at DispatcherCheckPerms_hook in Dispatcher function checkDispatchResult() when poll() timeout(every 2 seconds by default). 
 
 This is another difference between greenplum diskquota and postgresql diskquota. In postgresql diskquota, BufferExtendCheckPerms_hook is used to do 'during query run' enforcement, which cancel the queries when trying to request a new block page. While greenplum is MPP database, when DBA set quota limit for a schema or a role, She/He means the cluster level limit. As a result, we should do query enforcement at Query Dispatcher instead of Query Executor. DispatcherCheckPerms_hook is called in checkDispatchResult() when the poll() system call timeout. Now we only support single thread Async Dispatcher, and will support multi-thread dispatcher enforcement in future. 
 
@@ -98,6 +101,97 @@ This is another difference between greenplum diskquota and postgresql diskquota.
 Quota limit of a schema or a role is stored in table 'quota_config' in schema 'diskquota' in monitored database. So each database stores and manages its own disk quota configuration. Note that although role is a db object in cluster level, we limit the diskquota of a role to be database specific. That is to say, a role may has different quota limit on different databases and role's disk usages are also isolated between databases. Quota Setting Store is defined as the following table.
 ```
 create table diskquota.quota_config (targetOid oid, quotatype int, quotalimitMB int8, PRIMARY KEY(targetOid, quotatype));
+```
+
+# How to use Diskquota
+## Install
+1. Compile gpdb and disk quota is enabled by default.
+```
+cd $gpdb_src; 
+make; 
+make install;
+```
+
+2. Enable diskquota as preload library (In future, we may set diskquota in shared_preload_libraries by default.)
+```
+# enable diskquota in preload library.
+gpconfig -c shared_preload_libraries -v 'diskquota'
+# restart database.
+gpstop -ar
+```
+
+3. Config GUC of diskquota.
+```
+# set monitored databases
+gpconfig -c diskquota.monitor_databases -v 'postgres'
+# set naptime (second) to refresh the disk quota stats periodically
+gpconfig -c diskquota.naptime -v 2
+```
+
+4. Create diskquota extension in monitored database.
+```
+create extension diskquota;
+```
+
+5. Reload database configuration
+```
+# reset monitored database list
+gpconfig -c diskquota.monitor_databases -v 'postgres, postgres2'
+# reload configuration
+gpstop -u
+```
+
+## Usage
+1. Set/update/delete schema quota limit using diskquota.set_schema_quota
+```
+create schema s1;
+select diskquota.set_schema_quota('s1', '1 MB');
+set search_path to s1;
+ create table a(i int);
+# insert small data succeeded
+insert into a select generate_series(1,100);
+# insert large data failed
+insert into a select generate_series(1,10000000);
+# insert small data failed
+insert into a select generate_series(1,100);
+ # delete quota configuration
+select diskquota.set_schema_quota('s1', '-1');
+# insert small data succeed
+select pg_sleep(5);
+insert into a select generate_series(1,100);
+reset search_path;
+```
+
+2. Set/update/delete role quota limit using diskquota.set_role_quota
+```
+create role u1 nologin;
+create table b (i int);
+alter table b owner to u1;
+select diskquota.set_role_quota('u1', '1 MB');
+ # insert small data succeeded
+insert into b select generate_series(1,100);
+# insert large data failed
+insert into b select generate_series(1,10000000);
+# insert small data failed
+insert into b select generate_series(1,100);
+ # delete quota configuration
+select diskquota.set_role_quota('u1', '-1');
+# insert small data succeed
+select pg_sleep(5);
+insert into a select generate_series(1,100);
+reset search_path;
+```
+
+3. Show schema quota limit and current usage
+```
+select * from diskquota.show_schema_quota_view;
+```
+
+## Test
+Run regression tests.
+```
+cd gpcontrib/gp_diskquota;
+make installcheck
 ```
 
 # Known Issue
