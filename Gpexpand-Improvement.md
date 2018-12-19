@@ -167,3 +167,5 @@ We loaded 40G data and run 22 TPCH queries in Greenplum 6. there is no obvious d
 |5 |   39,576.98 | 63,874.95|161.39%|
 |21 |   59,175.24 | 285,884.21|483.11%|
 
+### Related Info
+- [what works and not works during gpexpand](Gpexpand_Works)
