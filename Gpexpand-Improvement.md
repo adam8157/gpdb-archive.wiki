@@ -1,7 +1,7 @@
  gpexpand is improved in Greenplum 6 to increase cluster availability, minimize tuple movements and decrease expand time. 	
  
   
-  ### The problem in Greenplum 5 gpexpand	 # gpexpand: Greenplum cluster expansion tool
+### The problem in Greenplum 5 gpexpand
  * **cluster restart**	
  we need to restart cluster between segments expansion and table redistribution.  The period is short, but it is still a reboot and interrupt everything. 	
  * **re-shuffle a lot of tuples**	
@@ -12,8 +12,8 @@
  we use a heap table gpexpand.status_detail to track the table expansion status and will update it during table redistribution. heap table update needs a table lock in Greenplum 5. Multiple concurrent expansion jobs on different tables need to wait for one another to get the table lock.  This issue is quite heavy if you have a lot of small tables. 	
  
   
-  ### Key design consideration	 - [gpexpand introduction](https://gpdb.docs.pivotal.io/5150/utility_guide/admin_utilities/gpexpand.html)
- * **Dynamically add segments:** By refactoring  dispatch code, we are able to get the latest valid segment count and dispatch the segment count at the beginning of a transaction/statement,  so that we don't need a static count of segments and can avoid a cluster reboot.  And we also put a catalog update lock to prevent any further catalog change when catalog is copied from master to new segments, so that new segments can have a consistent catalog with old ones without a reboot. 	 - [gpexpand improvement in 6](Gpexpand-Improvement)
+### Key design consideration	 
+ * **Dynamically add segments:** By refactoring  dispatch code, we are able to get the latest valid segment count and dispatch the segment count at the beginning of a transaction/statement,  so that we don't need a static count of segments and can avoid a cluster reboot.  And we also put a catalog update lock to prevent any further catalog change when catalog is copied from master to new segments, so that new segments can have a consistent catalog with old ones without a reboot. 
  * **Jump consistent hash:**  By introducing jump consistent hash, we are able to minimize the tuple movements from segments to segments. No matter how many new segments are added to a cluster,  there is only M/N tuple movements and only from old segments to new segments. (M is the count of new segments and N is the sum of old and new segments).	
  * **better query performance during table redistribution:**  By enhancing query planner and executor, we don't need to change all tables to random at the beginning. We are able to plan and execute a query on table joins even though the tables are distributed on different segment numbers.  e.g. two tables are not re-distributed yet and a join query on them will have the same good performance as before. 	
  *  **high concurrency:**  By introducing global deadlock detector and downgrading heap table lock for update and delete  to row lock in Greenplum 6, we are able to support higher concurrent expansion jobs to concurrently update gpexpand status table and accelerate the overall expansion.	
