@@ -4,8 +4,10 @@ Greenplum has already implemented segments high availability by FTS. It is a bac
 # Goal
 Master auto failover, standby can be promoted automatically after master is down. No brain-split, no inconsistency. 
 # Approach
-Same as FTS, we introduce a Master Prober, it is a backend process of one segment and will probe master periodically to get the status of master-standby pair, and will promote standby if master is down.
+Same as FTS, we introduce a Master Prober, it is a backend process of one segment and will probe master periodically to get the status of master-standby pair, and will promote standby if master is down. We will use the same code with FTS.
+
 The master prober is first initialized on primary of seg0 when the cluster is created. If the host of master prober is down, FTS will elect a new master prober on one of other alive primaries.
+
 As there is only one Master Prober and FTS process, so we can't deal with any double-failure scenarios.
 ## Scenarios we can deal with
  - Master is down, standby is alive
@@ -21,30 +23,40 @@ As there is only one Master Prober and FTS process, so we can't deal with any do
 	> As master will be blocked and wait for master prober to sync it off, so we can’t deal with this scenario.
 # Architecture
 ![Architecture](images/master_autofailover/architecture.png)
+
 # How does FTS work?
 As FTS has already implemented the logic of probing, promoting segments which we can reuse it in master auto failover. So firstly, we will introduce how FTS works.
-FTS process will do probe periodically in FTS loop: connect to primaries, send request, receive response, process response. If it finish the work of all primary-mirror pairs then sleep to wait for next.
+
+FTS is a backend process of master, it is maintained by master and will be restarted if it is down. The main logic of FTS is FTS loop, it is a infinite loop. FTS process will do probe periodically in FTS loop: connect to primaries, send request, receive response, process response. If it finishes the work of all primary-mirror pairs then sleep to wait for next.
+
 The segments metas are saved in gp_segment_configuration, so FTS get them from this catalog and maintain it synchronized with the status of segments.
+
 FTS use state graph to probe each primary-mirror pair independently. Below is the state graph describing the segment state and state transition of every FTS loop operation. FTS will probe every segment beginning with the initial state **probe**, then transfer to **processed** as the end of state. FTS will finish this loop if all the segments reach the state processed.
+
 ![FTS_state_graph](images/master_autofailover/FTS_state_graph.png)
+
 These states can be divided into three groups: probe, promote, sync_off. Each group contains four states: operation(probe/sync_off/promote), success, fail, retry_wait. FTS will send a libpq request to one segment at each operation state. Then state will transfer to success or fail. Success means the operation get the result from the segment. Fail means the operation can’t get the result. Segment service down, fail to response immediately or something wrong with the network will lead to fail. If the state transferred to fail, it will transfer to retry and redo operation at most gp_fts_probe_retries times.
 ## Usual state transition(regardless of retrying)
  - Primary-Mirror are running well
 	 - Probe->Probe_Success->Processed
 
 ![state_transition_1](images/master_autofailover/state_transition_1.png)
+
  - Mirror down
 	 - Probe->Probe_Success->Sync_off->Sync_off_Success->Processed
 
 ![state_transition_2](images/master_autofailover/state_transition_2.png)
+
  - Primary down (not master prober)
 	 - Probe->Probe_fail->Promote->Promote_Success->Processed
 
 ![state_transition_3](images/master_autofailover/state_transition_3.png)
+
  - Primary down (master prober)
 	 - Probe->Probe_fail->Promote->Promote_Success->Start Master Prober>Start_Success->Processed
 
 ![state_transition_4](images/master_autofailover/state_transition_4.png)
+
 ## Special treatment
  - Probe may fail due to primary is under recovery mode, in this case FTS will not promote mirror.
  - If mirror disconnected period is less than gp_fts_mark_mirror_down_grace_period, FTS will not do sync_off.
@@ -61,9 +73,13 @@ FTS process may crashed at any time, it may do a partial operation. To avoid unr
 		- In this case, FTS didn’t sync off the primary. It will probe the primary in next loop after recovery and get the result that mirror is down and sync is enabled, so it will do sync off.
 	- Master prober down, new master prober has been marked in catalog
 		- In this case, FTS didn’t start the new master prober. It will probe the new master prober in next loop after recovery and get the result that the segment is not a master prober, so it will start it. That’s why response param MasterProberStarted is needed.
-# Master Prober
-The logic of master prober is almost same as FTS. It will detect only one pair, master-standby using same state graph and approach. We will use the same code. 
-The meta of master-standby will also be saved in gp_segment_configuration on master prober segment and maintain it synchronized with the status of master-standby same as FTS.
+# Diffenrence between FTS and master prober
+- FTS maintain segments metas in gp_segment_configuration on master, it contains the meta of all segments including master and standby. Master prober also maintains master-standby metas in gp_segment_configuration, but only on master prober segment, and no meta of other segments in it.
+- FTS has two more operations
+	- Start master prober
+		- Triger the segment to run master prober backend process and start the master-standby probing loop. This request contains the meta of master-standby which the prober will save and maintain in gp_segment_configuration.
+	- New master prober
+		- Notify the standby that master prober has changed when FTS elect a new master prober after the old is down, so the standby will refuse a promote request from a fake prober.
 # FAQ
 **Q: How to prevent brain-split?**
 
@@ -94,3 +110,13 @@ A: We add a new boolean column master_prober in gp_segment_configuration to indi
 **Q: Manual intervention?**
 
 A: Manual intervention is still needed in case of double failure, so gpactivatestandby won’t be discarded.
+
+# TODO
+- Client auto switching server
+	- As master will do auto failover, after standby has been promoted, the client should detect the old master is down and connects to the new master
+- Utilities and components
+	- Catalog has changed, so upgrade, pg_dump/restore should be verified
+	- Can gpstart/gpstop work well with master prober, the closing order of FTS and master prober when shuting down the cluster
+	- gprecoverseg for master
+	- How to cooperate master prober with gpactivatestandy and gpinitstandby
+- Corner test cases
