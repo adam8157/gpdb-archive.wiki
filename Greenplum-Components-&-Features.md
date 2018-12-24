@@ -7,3 +7,4 @@
 ### [PL/Container](PL-Container)
 ### [Orchestration-Framework](Orchestration-Framework)
 ### [gpexpand](Gpexpand)
+### [Master Auto Failover](Master-auto-failover)
