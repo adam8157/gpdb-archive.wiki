@@ -36,7 +36,7 @@ In the above steps, 1 and 6-9 are new in GP 6, and all else are the same as GP 5
 
 More notes on step 7 above: We have a version number for gp_segment_configuration in shared memory. When QD visits gp_segment_configuratioin, it will first compare its local cache version number to shared memory version. If there is a difference, it will update its local cache for both the version and gp_segment_configuration, so that new queries and transactions can use the latest segments. 
 
-More notes on step 9 above: GP 5 only puts hash distributed table in gpexpand.status_detail so GP 5 only expands hash distributed table. GP 6 will put random and also replicated table to gpexpand.status_detail. For random tables, we will only need to update numsegments for them and don't need to redistribute data.  For partition table, we will only have one record of parent partition in this table in GP 6. So given our example, we will have the following records: 
+More notes on step 9 above: GP 5 only puts hash distributed table in gpexpand.status_detail so GP 5 only expands hash distributed table. GP 6 will put random and also replicated table to gpexpand.status_detail, and redistribute them for even data distribution across the entire cluster. For partition table, we will only have one record of parent partition in this table in GP 6. So given our example, we will have the following records: 
 ```
 T1
 T2
