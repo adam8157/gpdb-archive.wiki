@@ -17,8 +17,6 @@ a lot of merge conflicts, but in these files, the correct resolution is usually 
 
 * src/backend/libpq/ - authentication code, based on PostgreSQL 9.0
 
-* src/backend/gp_libpq_fe - is a *copy* of src/interfaces/libpq, stripped down and modified. Not sure which version it's based on.
-
 * src/backend/utils/xml.c - Based on PostgreSQL 9.1
 
 * src/backend/utils/* - some files are based on later versions.
