@@ -62,5 +62,11 @@ git checkout .
 git commit # Write a commit message for the merge commit, summarizing the changes.
 ```
 
+Push the commit to a forked gpdb repo and then create a PR on Github for review, but finally, you can not depend on the 'squash' or 'rebase' button of the PR to push, instead push the code into gpdb master directly.
+
+```
+git push gpdbmaster iteration_1_rebased:master
+``` 
+
 Note: it's important that the iteration branch is up-to-date with GPDB master before doing this. Follow the "Updating the Iteration branch with concurrent GPDB changes" instructions to do that.
 
