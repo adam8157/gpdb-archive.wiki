@@ -48,6 +48,8 @@ Worker processes maintain the table size information in local memory(table_size_
 
 UDF diskquota.init_table_size_table() is used to initialize the table diskquota.table_size when it is the first time to enable diskquota extension for this database. After initialization succeeds, flag is set to `ready` in table diskquota.state which is used by diskquota model initialization step in worker process described below.  Note that for the database with millions of files, the cost of UDF diskquota.init_table_size_table() is similar to pg_database_size() which would be extremely slow.
 
+View diskquota.show_schema_quota_view is used to check the schema size/quota quickly based on table diskquota.schema_size. This could be treated as a fast version of pg_database_size().
+
 The Algorithm to initialize diskquota model.
 1. If diskquota.state is not set to `ready`, it will sleep the `naptime` and try again.
 2. If diskquota.state is set to `ready`, then worker process is able to load the table size information from diskquota.table_size into table_size_map.
