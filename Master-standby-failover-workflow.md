@@ -52,4 +52,4 @@ If master probe segment can get up, DBA can follow the workflow in 2.1 to try to
 * (1) DBA needs to connect to master probe segment in utility mode and mark out of sync, or create a **promote.deny** file in standby data directory.  The purpose is to prevent gpactivatestandby from running and causing data inconsistent after the following step 2 is executed. 
 * (2) DBA can manually run gpconfig to set master synchronous_standby_names to empty so that the master can continue serve the cluster.  
 
-If the above design looks good, we need to enhance gpactivatestandby for 2.1 case and 2.3. (Open Question 4)
+If the above design looks good, we need to enhance gpactivatestandby for 2.1 - 2.3, perhaps some new utility for 2.3? (Open Question 4)
