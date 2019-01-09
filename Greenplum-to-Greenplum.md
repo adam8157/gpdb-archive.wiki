@@ -46,7 +46,9 @@ The workflow of a gp2gp join, `SELECT * FROM t1, t2 WHERE t1.c1=t2.c1`, t1 is a 
 
 ![gp2gp_flow_join](images/gp2gp/gp2gp_flow_join.png)
 
-**_Different sizes of clusters could be handled too, the implementation is under discussion right now._**
+**_Detailed workflow is at the end of this wiki, chapter "The final big picture"._**
+
+**_Different sizes of clusters could be handled too, we are working on it right now._**
 
 ### Principles
 
@@ -258,7 +260,7 @@ Step6: After result is retrieved, all related cleanup functions will be called o
 - [x] Statements
 - [x] Restrict the retrieve role abilities
 - [x] Authentication-less retrieve mode
-- [ ] Transfer dynamic length type data to retrieve mode QEs
+- [x] Transfer dynamic length type data to retrieve mode QEs
 - [ ] Refine the authentication-less mechanism
 - [ ] Tests and fixes
 
@@ -268,5 +270,6 @@ Step6: After result is retrieved, all related cleanup functions will be called o
 - [x] Dispatch token and endpoints info to segments
 - [x] Retrieve data from remote Greenplum in parallel
 - [x] Predicate push down (benefit form postgres_fdw)
-- [ ] Support different size remote clusters
+- [x] Support smaller remote clusters
+- [ ] Support larger size remote clusters
 - [ ] Tests and fixes
