@@ -218,3 +218,7 @@ create table a;
 # and the following query will not be cancelled.
 insert into a select generate_series(1,20000000);
 ```
+
+2. AO/CO table doesn't support in-transaction enforcement currently.
+
+This is caused by the current behavior of pg_total_relation_size(). It use 'eof' to calculate the size of AO/CO tables, but 'eof' will only be updated when INSERT transaction is committed. We plan to supply a disk based  pg_total_relation_size_diskquota() to calculate the realtime size of AO/CO tables to fix this issue.
