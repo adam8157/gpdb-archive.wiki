@@ -6,19 +6,19 @@
   Jump consistent hash might impact data loading or query.   We want to understand the exact impact through the following tests.	
  
   For data loading, we run the following test case five times on a 8 segment cluster:	
- - (1) create a table T1 with jump consistent hash in gp 6 master code base, and insert  5m rows	
- - (2) create a table T1 with modulo hash in gp6 master code base, and insert the same 5m rows	
- - (3) execute "create table T2 select * from T1" with timing on	
+ - (1) create a table T1 with jump consistent hash on 7 segments in gp 6 master code base, and insert  5m rows	
+ - (2) create a table T1 with modulo hash on 7 segments in gp6 master code base, and insert the same 5m rows	
+ - (3) execute "create table T2 select * from T1" on 8 segments with timing on	
  
   Here is the execution time for each run. Look like that jump hash has no much impact on overall execution time. 	
  
   timing (ms) |gpdb6 jump hash  |gpdb6 modulo hash|	
  | ------------- | ------------- |------------- |	
- |1 |  56,283.49 |  62,407.84|	
- |2 |  56,662.58|   55,089.76|	
- |3 |  55,406.85|   57,334.06|	
- |4 |  57,749.62|   57,400.06|	
- |5 |  56,987.48|   55,788.88|	
+ |1 |  79,503.48 |  108,922.84	|	
+ |2 |  66,723.00|   102,566.40|	
+ |3 |  71,158.69|   95,205.24|	
+ |4 |  70,618.26|   104,382.23|	
+ |5 |  71,225.21|   103,763.73|	
  
   For query, we run 22 TPCH query on a 8 segments cluster with 4G data set. The tables are created in modulo hash and jump consistent hash in two database respectively. Execution time has no obvious difference between the two hashes for queries  except the following: 	
  
