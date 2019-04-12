@@ -149,6 +149,17 @@ gpconfig -c diskquota.naptime -v 2
 create extension diskquota;
 ```
 
+6. [optional] If create diskquota extension on an non-empty database. It is required to initialize the table size information at first. Note that depend on the existing data file numbers, initialization may take a long time to finish.
+```
+select diskquota.init_table_size_table();
+```
+
+7. Drop diskquota extension in database. Suppose we want to disable diskquota feature on 'postgres' database.
+```
+# login into 'postgres'
+drop extension diskquota;
+```
+
 ## Usage
 1. Set/Update/Delete schema quota limit using diskquota.set_schema_quota
 ```
