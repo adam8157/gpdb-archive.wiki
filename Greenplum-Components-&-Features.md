@@ -10,4 +10,4 @@
 ### [Master Standby](Master-Standby)
 ### [Disk Quota](Greenplum-Diskquota-Design)
 ### [Greenplum to Greenplum (developing)](Greenplum-to-Greenplum)
-### [OLTP workload Improvement] (OLTP-workload-improvement)
+### [OLTP workload Improvement](OLTP-workload-improvement)
