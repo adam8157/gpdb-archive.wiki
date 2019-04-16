@@ -17,6 +17,7 @@ On the other hand, customers keep requesting OLTP workload improvement. Although
 ## TPC-B data (Greenplum 6 vs PostgreSQl 9.4)
 
 ## Identified bottleneck/issues
+We will open github issues for all identified issues, and use a project "oltp workload" to track them.
 * LWLock contention in EndTransaction for select only transaction
 * 2PC for select-only begin-end transaction
 * Table lock for Select For Update
