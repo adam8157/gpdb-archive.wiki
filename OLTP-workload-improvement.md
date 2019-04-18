@@ -42,7 +42,7 @@ Below are TPC-B benchmark data in TPS:
 
 ## Identified bottleneck/issues
 We will open github issues for all identified issues, and use a project "oltp workload" to track them.
-* LWLock contention in EndTransaction for select only transaction
+* [LWLock contention in EndTransaction for select only queries](https://github.com/greenplum-db/gpdb/issues/7491)
 * 2PC for select-only begin-end transaction
 * Table lock for Select For Update
 
