@@ -8,13 +8,13 @@ Why customers need gp2gp? Many big customers have multiple Greenplum clusters ru
 
 ### Create the gp2gp server and table
 
-*The extension would be based on postgres_fdw, we haven't decided yet whether fork or expand, the syntax is not finalized either*
+*The extension would be based on postgres_fdw*
 
 ```
-CREATE EXTENSION gp2gp;
+CREATE EXTENSION postgres_fdw;
 
-CREATE MPP SERVER dc2 FOREIGN DATA WRAPPER gp2gp
-    OPTIONS (host 'dc2_host', port 'dc2_port', dbname 'finance');
+CREATE SERVER dc2 FOREIGN DATA WRAPPER postgres_fdw
+    OPTIONS (host 'dc2_host', port 'dc2_port', dbname 'finance', mpp_execute 'all segments');
 
 CREATE USER MAPPING FOR public SERVER dc2
     OPTIONS (user 'value', password 'value');
@@ -47,8 +47,6 @@ The workflow of a gp2gp join, `SELECT * FROM t1, t2 WHERE t1.c1=t2.c1`, t1 is a 
 ![gp2gp_flow_join](images/gp2gp/gp2gp_flow_join.png)
 
 **_Detailed workflow is at the end of this wiki, chapter "The final big picture"._**
-
-**_Different sizes of clusters could be handled too, we are working on it right now._**
 
 ### Principles
 
@@ -95,11 +93,11 @@ Get the endpoints information. There are three kinds of status for an endpoint:
 
 ```
 gpadmin=# SELECT * FROM gp_endpoints;
-   token   | cursorname | sessionid | hostname | port  | status
------------+------------+-----------+----------+-------+--------
- 845253239 | c1         |         6 | s0       | 40000 | INIT
- 845253239 | c1         |         6 | s0       | 40001 | INIT
- 845253239 | c1         |         6 | s0       | 40002 | INIT
+    token     | cursorname | sessionid | hostname | port  | dbid | userid | status
+--------------+------------+-----------+----------+-------+------+--------+--------
+ tk1466020311 | c1         |        65 | s0       | 40000 |    2 |     10 | INIT
+ tk1466020311 | c1         |        65 | s0       | 40001 |    3 |     10 | INIT
+ tk1466020311 | c1         |        65 | s0       | 40002 |    4 |     10 | INIT
 (3 rows)
 ```
 
@@ -109,11 +107,11 @@ Then the user could open another connection to check the status of endpoints, st
 
 ```
 gpadmin=# SELECT * FROM gp_endpoints;
-   token   | cursorname | sessionid | hostname | port  | status
------------+------------+-----------+----------+-------+--------
- 845253239 | c1         |         6 | s0       | 40000 | READY
- 845253239 | c1         |         6 | s0       | 40001 | READY
- 845253239 | c1         |         6 | s0       | 40002 | READY
+    token     | cursorname | sessionid | hostname | port  | dbid | userid | status
+--------------+------------+-----------+----------+-------+------+--------+--------
+ tk1466020311 | c1         |        65 | s0       | 40000 |    2 |     10 | READY
+ tk1466020311 | c1         |        65 | s0       | 40001 |    3 |     10 | READY
+ tk1466020311 | c1         |        65 | s0       | 40002 |    4 |     10 | READY
 (3 rows)
 ```
 
@@ -125,7 +123,7 @@ Password:
 psql (9.4beta1)
 Type "help" for help.
 
-gpadmin=# RETRIEVE 100 FROM "845253239";
+gpadmin=# RETRIEVE 100 FROM tk1466020311;
  c1
 ----
   4
@@ -137,7 +135,7 @@ Password:
 psql (9.4beta1)
 Type "help" for help.
 
-gpadmin=# RETRIEVE 100 FROM "845253239";
+gpadmin=# RETRIEVE 100 FROM tk1466020311;
  c1
 ----
   2
@@ -150,7 +148,7 @@ Password:
 psql (9.4beta1)
 Type "help" for help.
 
-gpadmin=# RETRIEVE 100 FROM "845253239";
+gpadmin=# RETRIEVE 100 FROM tk1466020311;
  c1
 ----
   1
@@ -177,9 +175,9 @@ gpadmin=# EXECUTE PARALLEL CURSOR c2;
 ```
 ```
 gpadmin=# SELECT * FROM gp_endpoints;
-   token   | cursorname | sessionid | hostname | port | status
------------+------------+-----------+----------+------+--------
- 459754419 | c2         |         6 | s0       | 5432 | READY
+    token     | cursorname | sessionid | hostname | port  | dbid | userid | status
+--------------+------------+-----------+----------+-------+------+--------+--------
+ tk1048939729 | c2         |        65 | s0       | 15432 |    1 |     10 | INIT
 (1 row)
 ```
 ```
@@ -188,7 +186,7 @@ Password:
 psql (9.4beta1)
 Type "help" for help.
 
-gpadmin=# RETRIEVE 100 FROM "459754419";
+gpadmin=# RETRIEVE 100 FROM tk1048939729;
  count
 -------
      5
@@ -261,8 +259,8 @@ Step6: After result is retrieved, all related cleanup functions will be called o
 - [x] Restrict the retrieve role abilities
 - [x] Authentication-less retrieve mode
 - [x] Transfer dynamic length type data to retrieve mode QEs
-- [ ] Refine the authentication-less mechanism
-- [ ] Tests and fixes
+- [x] Refine the authentication-less mechanism
+- [x] Tests and fixes
 
 ### The extension
 
@@ -271,5 +269,5 @@ Step6: After result is retrieved, all related cleanup functions will be called o
 - [x] Retrieve data from remote Greenplum in parallel
 - [x] Predicate push down (benefit form postgres_fdw)
 - [x] Support smaller remote clusters
-- [ ] Support larger size remote clusters
-- [ ] Tests and fixes
+- [x] Support larger size remote clusters
+- [x] Tests and fixes
