@@ -85,7 +85,7 @@ gpadmin=# SELECT * FROM pg_cursors;
 
 Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. Here we introduce a new term "endpoint", endpoint behaviors like a store, the client could retrieve results from it. The endpoints could be on master or segments, depending on the query of the parallel cursor.
 
-Get the endpoints information. There are three kinds of status for an endpoint:
+Get the endpoints information. There are three common kinds of status for an endpoint:
 
 - INIT: after `DECLARE PARALLEL CURSOR`
 - READY: after `EXECUTE PARALLEL CURSOR`
@@ -101,9 +101,9 @@ gpadmin=# SELECT * FROM gp_endpoints;
 (3 rows)
 ```
 
-To fetch data, users run `EXECUTE PARALLEL CURSOR`, the QD which receives this command will run the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. 
+To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints.
 
-Then the user could open another connection to check the status of endpoints, status would become "READY", which means the result is ready on endpoints for retrieving now.
+Then the user could open another connection to check the status of endpoints, status would become "READY", which means the results are ready on endpoints for retrieving now.
 
 ```
 gpadmin=# SELECT * FROM gp_endpoints;
