@@ -74,6 +74,50 @@ BEGIN
 postgres=# DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
 DECLARE PARALLEL CURSOR
 ```
+##### Difference between parallel cursor and normal cursor
+
+The parallel cursor will not gather the result to master if possible. 
+
+Use EXPLAIN to print the query plan. EXPLAIN the parallel cursor will also print out gpdb nodes (master/some segments/all segments) the endpoint exists. See below samples:
+
+```
+postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
+                                  QUERY PLAN
+-------------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..4.00 rows=100 width=14)
+   ->  Seq Scan on t1  (cost=0.00..4.00 rows=34 width=14)
+ Optimizer: Postgres query optimizer
+(3 rows)
+
+postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
+                     QUERY PLAN
+----------------------------------------------------
+ Seq Scan on t1  (cost=0.00..4.00 rows=34 width=14)
+ Endpoint: on all 3 segments
+ Optimizer: Postgres query optimizer
+(3 rows)
+
+postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
+                    QUERY PLAN
+---------------------------------------------------
+ Seq Scan on t1  (cost=0.00..4.50 rows=2 width=14)
+   Filter: ((id = 1) OR (id = 2))
+ Endpoint: on segments: contentid [1, 0]
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+postgres=# explain DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
+                                  QUERY PLAN
+------------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)  (cost=7.32..7.57 rows=100 width=4)
+   Merge Key: id
+   ->  Sort  (cost=7.32..7.57 rows=34 width=4)
+         Sort Key: id
+         ->  Seq Scan on t1  (cost=0.00..4.00 rows=34 width=4)
+ Endpoint: on master
+ Optimizer: Postgres query optimizer
+(7 rows)
+```
 
 After the parallel cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel one.
 
