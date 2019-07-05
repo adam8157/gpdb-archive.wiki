@@ -247,6 +247,10 @@ After finish using the parallel cursor, user can close it. Because now the paral
 postgres=# close c1;
 CLOSE CURSOR
 ```
+#### Sample
+
+One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
+https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
 
 ### The extension design
 
