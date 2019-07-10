@@ -240,7 +240,7 @@ After all data from endpoints are retrieved, the "EXECUTE PARALLEL CURSOR" comma
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
 EXECUTE PARALLEL CURSOR
 ```
-Because now the parallel cursor don't support scrollable cursor option, if user want to refetch the results of the query, he can re-run the "EXECUTE PARALLEL CURSOR" query. 
+Because now the parallel cursor don't support scrollable cursor option, if user want to refetch the results of the query, they can re-run the "EXECUTE PARALLEL CURSOR" query. 
 
 After finish using the parallel cursor, user can close it. Because now the parallel cursor don't support holdable cursor option, so it will be closed automatically when transaction end.
 ```
