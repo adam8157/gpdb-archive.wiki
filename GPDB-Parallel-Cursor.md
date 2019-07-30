@@ -1,0 +1,203 @@
+# GPDB Parallel Cursor
+
+## Overview
+
+With the segment number increasing, the performance bottleneck on master node becomes more and more obvious.
+
+The parallel cursor feature is designed to reduce the heavy burdens of master node. If possible it will not gather the result to master, and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
+
+This feature is originally designed for implementing gp2gp feature, but it can also be used for any tools need to interact with gpdb for heavy workload.
+
+## Design
+
+### The interface design
+
+#### PARALLEL CURSOR
+
+The user starts a transaction and declares a parallel cursor for a SELECT query, we introduce the "parallel" keyword here, to distinguish it from the "common" cursors. 
+
+```
+postgres=# BEGIN;
+BEGIN
+postgres=# DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
+DECLARE PARALLEL CURSOR
+```
+##### Difference between parallel cursor and normal cursor
+
+The parallel cursor will not gather the result to master if possible. 
+
+Use EXPLAIN to print the query plan. EXPLAIN the parallel cursor will also print out gpdb nodes (master/some segments/all segments) the endpoint exists. See below samples:
+
+```
+postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
+                                  QUERY PLAN
+-------------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)  (cost=0.00..4.00 rows=100 width=14)
+   ->  Seq Scan on t1  (cost=0.00..4.00 rows=34 width=14)
+ Optimizer: Postgres query optimizer
+(3 rows)
+
+postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
+                     QUERY PLAN
+----------------------------------------------------
+ Seq Scan on t1  (cost=0.00..4.00 rows=34 width=14)
+ Endpoint: on all 3 segments
+ Optimizer: Postgres query optimizer
+(3 rows)
+
+postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
+                    QUERY PLAN
+---------------------------------------------------
+ Seq Scan on t1  (cost=0.00..4.50 rows=2 width=14)
+   Filter: ((id = 1) OR (id = 2))
+ Endpoint: on segments: contentid [1, 0]
+ Optimizer: Postgres query optimizer
+(4 rows)
+
+postgres=# explain DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
+                                  QUERY PLAN
+------------------------------------------------------------------------------
+ Gather Motion 3:1  (slice1; segments: 3)  (cost=7.32..7.57 rows=100 width=4)
+   Merge Key: id
+   ->  Sort  (cost=7.32..7.57 rows=34 width=4)
+         Sort Key: id
+         ->  Seq Scan on t1  (cost=0.00..4.00 rows=34 width=4)
+ Endpoint: on master
+ Optimizer: Postgres query optimizer
+(7 rows)
+```
+
+After the parallel cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel one.
+
+```
+postgres=# SELECT * FROM pg_cursors;
+ name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel |         creation_time
+------+--------------------------------------------------+-------------+-----------+---------------+-------------+-------------------------------
+ c1   | DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           | 2019-07-05 11:28:11.749239+08
+(1 row)
+```
+
+Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. Here we introduce a new term "endpoint", endpoint behaviors like a store, the client could retrieve results from it. The endpoints could be on master or some/all segments, depending on the query of the parallel cursor.
+
+Get the endpoints information. There are three common kinds of status for an endpoint:
+
+- INIT: after `DECLARE PARALLEL CURSOR`
+- READY: after `EXECUTE PARALLEL CURSOR`
+- RETRIEVING: a client is retrieving data from endpoints
+
+```
+postgres=# SELECT * FROM gp_endpoints;
+         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
+------------------------+------------+-----------+-------------+-------+------+--------+--------
+ tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25432 |    2 |     10 | INIT
+ tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25433 |    3 |     10 | INIT
+ tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25434 |    4 |     10 | INIT
+(3 rows)
+```
+If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after get all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample show that the result will be gathered to MASTER node.
+```
+postgres=# DECLARE c2 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
+DECLARE PARALLEL CURSOR
+postgres=# SELECT * FROM gp_endpoints where cursorname = 'c2';
+         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
+------------------------+------------+-----------+-------------+-------+------+--------+--------
+ tk01091504591027032512 | c2         |        24 | Mrmbp.local | 15432 |    1 |     10 | INIT
+(1 row)
+```
+If the query of the parallel cursor contains query directly dispatching, then the endpoints only exists on the relevant segments. Below sample show that the result only exists on segment nodes with dbid=2 and dbid=3.
+```
+postgres=# DECLARE c3 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
+DECLARE PARALLEL CURSOR
+postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
+         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
+------------------------+------------+-----------+-------------+-------+------+--------+--------
+ tk01093742340022007028 | c3         |        24 | Mrmbp.local | 25432 |    2 |     10 | INIT
+ tk01093742340022007028 | c3         |        24 | Mrmbp.local | 25433 |    3 |     10 | INIT
+(2 rows)
+```
+
+To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints.
+```
+gpadmin=# EXECUTE PARALLEL CURSOR c1;
+...
+```
+
+#### Retrieve mode connection to endpoints for retrieving data
+Now user could connect to each endpoint via "retrieve" mode to retrieve results. 
+
+The reason why we introduce the retrieve mode is: the client want to connect directly to gpdb segments (in case of the endpoint exists on segment) without change any pg_hba.conf on gpdb segments. Instead user need to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
+
+On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However before retrieving data, user should check that the status of endpoint is READY from 2 ways:
+- In retrieve mode connection to endpoint: SELECT * FROM GP_ENDPOINTS_STATUS_INFO();
+- In other connection to master: SELECT * FROM gp_endpoints;
+
+```
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25432 gpadmin
+Password:
+psql (9.4beta1)
+Type "help" for help.
+
+postgres=# SELECT * FROM GP_ENDPOINTS_STATUS_INFO() where token='tk01065229061552603877';
+         token          | databaseid | senderpid | receiverpid | status | dbid | sessionid | userid
+------------------------+------------+-----------+-------------+--------+------+-----------+--------
+ tk01065229061552603877 |      12813 |     84259 |          -1 | READY  |    2 |        24 |     10
+(1 row)
+
+gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
+ c1
+----
+  4
+(1 row)
+
+gpadmin=# \q
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25433 gpadmin
+Password:
+psql (9.4beta1)
+Type "help" for help.
+
+gpadmin=# RETRIEVE 1000 FROM tk01065229061552603877;
+ c1
+----
+  2
+  5
+(2 rows)
+
+gpadmin=# \q
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25434 gpadmin
+Password:
+psql (9.4beta1)
+Type "help" for help.
+
+gpadmin=# RETRIEVE 100 FROM tk01065229061552603877;
+ c1
+----
+  1
+  3
+(2 rows)
+```
+
+`100` here is the number of tuples for a single retrieve operation, the user could use `ALL` keyword to retrieve all results.
+
+For performance consideration, one retrieve mode connection can support retrieving multiple tokens' data, so user don't need to re-connect retrieve mode connection to endpoints.
+
+For security reason, only SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection.
+
+#### EXECUTE PARALLEL CURSOR returns and re-execute
+After all data from endpoints are retrieved, the "EXECUTE PARALLEL CURSOR" command will return.
+```
+gpadmin=# EXECUTE PARALLEL CURSOR c1;
+EXECUTE PARALLEL CURSOR
+```
+Because now the parallel cursor don't support scrollable cursor option, if user want to refetch the results of the query, they can re-run the "EXECUTE PARALLEL CURSOR" query. 
+
+After finish using the parallel cursor, user can close it. Because now the parallel cursor don't support holdable cursor option, so it will be closed automatically when transaction end.
+```
+postgres=# close c1;
+CLOSE CURSOR
+```
+#### Sample
+
+One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
+https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
+
+##
