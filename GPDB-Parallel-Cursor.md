@@ -20,7 +20,8 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 ### The Global WorkFlow
 
-![GPDB ParallelCursor WorkFlow](https://drive.google.com/file/d/1tX8KYdbJliUaib76CUnYlkMv5lHFNqeE/view?usp=sharing)
+
+![GPDB ParallelCursor WorkFlow](https://raw.githubusercontent.com/wiki/greenplum-db/gpdb/images/ParallelCursorWorkFlow.png)
 
 #### Sample
 
