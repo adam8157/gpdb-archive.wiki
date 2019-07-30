@@ -16,7 +16,7 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 2. Compatibility: control and transfer data via pure unchanged libpq protocol.
 
-3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about transaction.
+3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about transaction. And the client parallel workers can easily detect error by monitoring the master connection and endpoint retrieve sessions separately, without thinking about the notification between them.
 
 ### The Global WorkFlow
 
@@ -280,4 +280,5 @@ CLOSE CURSOR
 - [ ] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
 - [ ] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
 - [ ] Dynamic endpoint number for each gpdb node according to the data workload.
+- [ ] Support new mode: EXECUTE PARALLEL CURSOR ... NOWAIT.
 
