@@ -6,7 +6,7 @@ With the segment number increasing, the performance bottleneck on master node be
 
 The parallel cursor feature is designed to reduce the heavy burdens of master node. If possible it will not gather the result to master, and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
 
-This feature is originally designed for implementing gp2gp feature, but it can also be used for any tools need to interact with gpdb for heavy workload.
+This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for heavy workload.
 
 ## Design
 
@@ -18,7 +18,14 @@ This feature is originally designed for implementing gp2gp feature, but it can a
 
 3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about transaction.
 
-### The interface design
+### The Global WorkFlow
+
+![GPDB ParallelCursor WorkFlow](https://drive.google.com/file/d/1tX8KYdbJliUaib76CUnYlkMv5lHFNqeE/view?usp=sharing)
+
+#### Sample
+
+One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
+[src/test/examples/test_parallel_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_cursor.c)
 
 #### PARALLEL CURSOR
 
@@ -203,12 +210,6 @@ After finish using the parallel cursor, user can close it. Because now the paral
 postgres=# close c1;
 CLOSE CURSOR
 ```
-#### Sample
-
-One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
-https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
-
-
 
 ## Current status
 ### Done
