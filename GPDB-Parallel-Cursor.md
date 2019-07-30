@@ -208,7 +208,7 @@ CLOSE CURSOR
 One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
 https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
 
-file:///home/muchen/Downloads/ParallelCursorWorkFlow.png
+
 
 ## Current status
 ### Done
