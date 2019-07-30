@@ -10,6 +10,14 @@ This feature is originally designed for implementing gp2gp feature, but it can a
 
 ## Design
 
+### Principles
+
+1. Efficiency: if the query plan prefers to, transfer data from segments to user client workers directly, without router them to mater node.
+
+2. Compatibility: control and transfer data via pure unchanged libpq protocol.
+
+3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about transaction.
+
 ### The interface design
 
 #### PARALLEL CURSOR
@@ -200,4 +208,22 @@ CLOSE CURSOR
 One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
 https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
 
-##
+
+## Current status
+### Done
+- [x] Statements and Workflow.
+- [x] Support different tables types: 
+ distributed table, replicated table and system table on master.
+- [x] Support EXPLAIN to display ENDPOINT info.
+- [x] Cascade cancel/terminate for process of Parallel Cursor QD, QE and retrieve backend.
+- [x] Retrieve mode authentication and query restriction
+- [x] Transfer dynamic length type data and transient record types
+- [x] Extend existing test framework to support testing this feature
+- [x] Tests and fixes
+
+### TODO
+- [] Some queries still router to master: e.g. LIMIT clause.
+- [] Token info and endpoint info slot size in shared memory is not expansible
+- [] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
+- [] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
+
