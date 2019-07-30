@@ -125,14 +125,6 @@ Step6: After result is retrieved, all related cleanup functions will be called o
 
 ## Current status and TODO
 
-### The interface
-- [x] Statements
-- [x] Restrict the retrieve role abilities
-- [x] Authentication-less retrieve mode
-- [x] Transfer dynamic length type data to retrieve mode QEs
-- [x] Refine the authentication-less mechanism
-- [x] Tests and fixes
-
 ### The extension
 
 - [x] Call interface statements
