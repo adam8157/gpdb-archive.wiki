@@ -208,10 +208,12 @@ CLOSE CURSOR
 One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
 https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_parallel_cursor.c
 
+file:///home/muchen/Downloads/ParallelCursorWorkFlow.png
 
 ## Current status
 ### Done
-- [x] Statements and Workflow.
+- [x] Statements and Workflow.file:///home/muchen/Downloads/ParallelCursorWorkFlow.drawio
+
 - [x] Support different tables types: 
  distributed table, replicated table and system table on master.
 - [x] Support EXPLAIN to display ENDPOINT info.
