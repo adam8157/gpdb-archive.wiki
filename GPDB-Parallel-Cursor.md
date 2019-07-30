@@ -95,12 +95,13 @@ postgres=# SELECT * FROM pg_cursors;
 
 Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. Here we introduce a new term "endpoint", endpoint behaviors like a store, the client could retrieve results from it. The endpoints could be on master or some/all segments, depending on the query of the parallel cursor.
 
-Get the endpoints information. There are three common kinds of status for an endpoint:
+Get the current session's endpoints information by SELECT from the view gp_endpoints; while for all sessions endpoints info by SELECT from the UDF gp_endpoints_info(true). For a superuser, he can see all endpoints info of all users', but for non-superuser, he can only see his endpoints info for security reason.
 
-- INIT: after `DECLARE PARALLEL CURSOR`
-- READY: after `EXECUTE PARALLEL CURSOR`
-- RETRIEVING: a client is retrieving data from endpoints
-
+User can monitor the endpoints by the endpoint status:
+- INIT: after `DECLARE PARALLEL CURSOR`.
+- READY: after `EXECUTE PARALLEL CURSOR`, and the endpoint is ready for retrieving.
+- RETRIEVING: a client is retrieving data from the endpoint. When a client just retrieve some of the result set, after the retrieve statement return, the endpoint status reset to 'READY'.
+- FINISH: a client has finished retrieving data from the endpoint.
 ```
 postgres=# SELECT * FROM gp_endpoints;
          token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
@@ -132,7 +133,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
 (2 rows)
 ```
 
-To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints.
+To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints ( Design in this way for easily monitor the status of the endpoints).
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ...
@@ -143,9 +144,9 @@ Now user could connect to each endpoint via "retrieve" mode to retrieve results.
 
 The reason why we introduce the retrieve mode is: the client want to connect directly to gpdb segments (in case of the endpoint exists on segment) without change any pg_hba.conf on gpdb segments. Instead user need to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
 
-On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However before retrieving data, user should check that the status of endpoint is READY from 2 ways:
+On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However because it still need to take sometime after 'EXECUTE PARALLEL CURSOR' and before the endpoint status changed to 'READY'. So before retrieving data, user should check that the status of endpoint. There are 2 ways:
 - In retrieve mode connection to endpoint: SELECT * FROM GP_ENDPOINTS_STATUS_INFO();
-- In other connection to master: SELECT * FROM gp_endpoints;
+- In other connection to master: SELECT * FROM gp_endpoints_info(true);
 
 ```
 $ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25432 gpadmin
