@@ -222,8 +222,8 @@ https://github.com/greenplum-db/gpdb/blob/feature_gp2gp/src/test/examples/test_p
 - [x] Tests and fixes
 
 ### TODO
-- [] Some queries still router to master: e.g. LIMIT clause.
-- [] Token info and endpoint info slot size in shared memory is not expansible
-- [] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
-- [] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
+- [ ] Some queries still router to master: e.g. LIMIT clause.
+- [ ] Token info and endpoint info slot size in shared memory is not expansible
+- [ ] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
+- [ ] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
 
