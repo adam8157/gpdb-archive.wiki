@@ -20,15 +20,18 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 ### The Global WorkFlow
 
-
 ![GPDB ParallelCursor WorkFlow](https://raw.githubusercontent.com/wiki/greenplum-db/gpdb/images/ParallelCursorWorkFlow.png)
 
 #### Sample
 
-One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result.
-[src/test/examples/test_parallel_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_cursor.c)
+One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result:
+[src/test/examples/test_parallel_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_cursor.c).
 
-#### PARALLEL CURSOR
+## Design Details
+
+### PARALLEL CURSOR
+
+The PARALLEL CURSOR is introduced to reduce the heavy burdens of master node.
 
 The user starts a transaction and declares a parallel cursor for a SELECT query, we introduce the "parallel" keyword here, to distinguish it from the "common" cursors. 
 
@@ -38,11 +41,9 @@ BEGIN
 postgres=# DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
 DECLARE PARALLEL CURSOR
 ```
-##### Difference between parallel cursor and normal cursor
+#### Difference between parallel cursor and normal cursor
 
-The parallel cursor will not gather the result to master if possible. 
-
-Use EXPLAIN to print the query plan. EXPLAIN the parallel cursor will also print out gpdb nodes (master/some segments/all segments) the endpoint exists. See below samples:
+The parallel cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan. And EXPLAIN the parallel cursor will also print out the gpdb nodes (master/some segments/all segments) the endpoints exist. See below samples:
 
 ```
 postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
@@ -93,8 +94,11 @@ postgres=# SELECT * FROM pg_cursors;
 (1 row)
 ```
 
-Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. Here we introduce a new term "endpoint", endpoint behaviors like a store, the client could retrieve results from it. The endpoints could be on master or some/all segments, depending on the query of the parallel cursor.
+### ENDPOINT
 
+Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. However some query can redirect to segment, some query may still need to gather to the master, so the new term "ENDPOINT" is introduced to present these node entities that when the parallel cursor executed, the query result will be redirected to, not matter they are one master or some segments or all segments.
+
+#### Get endpoint info
 Get the current session's endpoints information by SELECT from the view gp_endpoints; while for all sessions endpoints info by SELECT from the UDF gp_endpoints_info(true). For a superuser, he can see all endpoints info of all users', but for non-superuser, he can only see his endpoints info for security reason.
 
 User can monitor the endpoints by the endpoint status:
@@ -111,6 +115,10 @@ postgres=# SELECT * FROM gp_endpoints;
  tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25434 |    4 |     10 | INIT
 (3 rows)
 ```
+
+#### Query Type and Endpoints Location
+Just like above sample, some query can be easily redirect to all segments nodes. So there is one endpoint for each segment. Several endpoints number depend on the workloads on specific node is not support yet.
+
 If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after get all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample show that the result will be gathered to MASTER node.
 ```
 postgres=# DECLARE c2 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
@@ -133,16 +141,32 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
 (2 rows)
 ```
 
-To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints ( Design in this way for easily monitor the status of the endpoints).
+If the query only SELECT FROM the replicated table, even if it has ORDER BY clause, it can still redirect to one specific segment(now it choose the segment node according to the session id).
+```
+postgres=# DECLARE c4 PARALLEL CURSOR FOR SELECT * FROM rt1 order by 1;
+DECLARE PARALLEL CURSOR
+postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
+         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
+------------------------+------------+-----------+-------------+-------+------+--------+--------
+ tk04714584939403536761 | c4         |        24 | Mrmbp.local | 25432 |    2 |     10 | INIT
+(1 row)
+```
+### EXECUTE PARALLEL CURSOR
+To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
+
+However the endpoint will wait for retrieving forever if no retrieve statement comes, so the "EXECUTE PARALLEL CURSOR" will wait forever, specially in case of that client code has bug in the retrieve session. In this case, user need to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
+
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ...
 ```
 
-#### Retrieve mode connection to endpoints for retrieving data
+### Retrieve Mode Connection To Endpoints For Retrieving Data
 Now user could connect to each endpoint via "retrieve" mode to retrieve results. 
 
-The reason why we introduce the retrieve mode is: the client want to connect directly to gpdb segments (in case of the endpoint exists on segment) without change any pg_hba.conf on gpdb segments. Instead user need to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
+The reason why we introduce the "RETRIEVE" mode connection is: the client want to connect directly to gpdb segments (in case of the endpoint exists on segment) without change any pg_hba.conf on gpdb segments. Instead user need to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
+
+#### Check Endpoint Ready Before Retrieving
 
 On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However because it still need to take sometime after 'EXECUTE PARALLEL CURSOR' and before the endpoint status changed to 'READY'. So before retrieving data, user should check that the status of endpoint. There are 2 ways:
 - In retrieve mode connection to endpoint: SELECT * FROM GP_ENDPOINTS_STATUS_INFO();
@@ -159,19 +183,13 @@ postgres=# SELECT * FROM GP_ENDPOINTS_STATUS_INFO() where token='tk0106522906155
 ------------------------+------------+-----------+-------------+--------+------+-----------+--------
  tk01065229061552603877 |      12813 |     84259 |          -1 | READY  |    2 |        24 |     10
 (1 row)
+```
 
-gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
- c1
-----
-  4
-(1 row)
+#### Retrieve Result
 
-gpadmin=# \q
-$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25433 gpadmin
-Password:
-psql (9.4beta1)
-Type "help" for help.
+Now user can run RETRIEVE statement in the retrieve mode connection to endpoints.
 
+```
 gpadmin=# RETRIEVE 1000 FROM tk01065229061552603877;
  c1
 ----
@@ -180,7 +198,7 @@ gpadmin=# RETRIEVE 1000 FROM tk01065229061552603877;
 (2 rows)
 
 gpadmin=# \q
-$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25434 gpadmin
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25433 gpadmin
 Password:
 psql (9.4beta1)
 Type "help" for help.
@@ -193,13 +211,42 @@ gpadmin=# RETRIEVE 100 FROM tk01065229061552603877;
 (2 rows)
 ```
 
-`100` here is the number of tuples for a single retrieve operation, the user could use `ALL` keyword to retrieve all results.
+`100` here is the number of tuples for a single retrieve operation, the user could also use the `ALL` keyword to retrieve all results.
+
+```
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25434 gpadmin
+Password:
+psql (9.4beta1)
+Type "help" for help.
+gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
+ c1
+----
+  4
+(1 row)
+
+gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
+ c1
+----
+(0 row)
+```
+Note that even the endpoint finish retrieving, the RETRIEVE statement can still return 0 rows without reporting error, which is similar to the FETCH statement.
+
+#### Retrieve Mode Connection Sharing
 
 For performance consideration, one retrieve mode connection can support retrieving multiple tokens' data, so user don't need to re-connect retrieve mode connection to endpoints.
 
-For security reason, only SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection.
+#### Retrieve Mode Query Type Restriction
 
-#### EXECUTE PARALLEL CURSOR returns and re-execute
+Because of the retrieve mode connection sharing, only SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
+
+#### Endpoint Only Attached To One Retrieve Session
+Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the 'EXECUTE PARALLEL CURSOR' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
+```
+gpadmin=# EXECUTE PARALLEL CURSOR c1;
+ERROR:  canceling MPP operation: "Endpoint retrieve session quit, all unfinished endpoint backends will be cancelled"  (seg0 10.34.49.18:25432 pid=50627)
+```
+
+### EXECUTE PARALLEL CURSOR returns and re-execute
 After all data from endpoints are retrieved, the "EXECUTE PARALLEL CURSOR" command will return.
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
@@ -215,19 +262,22 @@ CLOSE CURSOR
 
 ## Current status
 ### Done
-- [x] New statements and the main workflow.
-- [x] Support different tables types: 
- distributed table, replicated table and system table on master.
-- [x] Support EXPLAIN to display ENDPOINT info.
-- [x] Cascade cancel/terminate for process of Parallel Cursor QD, QE and retrieve backend.
-- [x] Retrieve mode authentication and query restriction
+- [x] New statements and the global workflow.
+- [x] Support all different tables types: 
+  - system table on master
+  - distributed table on all segments
+  - replicated table and on any segment
+- [x] Support EXPLAIN to display ENDPOINT info with changed plan.
+- [x] Cascade cancel/terminate for process of the Parallel Cursor QD, endpoint QE and retrieve backend.
+- [x] Retrieve mode authentication and query type restriction
 - [x] Transfer dynamic length type data and transient record types
 - [x] Extend existing test framework to support testing this feature
 - [x] Tests and fixes
 
 ### TODO
-- [ ] Some queries still router to master: e.g. LIMIT clause.
+- [ ] Some queries still router to master: e.g. LIMIT clause. Need to change plan
 - [ ] Token info and endpoint info slot size in shared memory is not expansible
 - [ ] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
 - [ ] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
+- [ ] Dynamic endpoint number for each gpdb node according to the data workload.
 
