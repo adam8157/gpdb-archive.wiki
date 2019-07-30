@@ -214,8 +214,7 @@ CLOSE CURSOR
 
 ## Current status
 ### Done
-- [x] Statements and Workflow.file:///home/muchen/Downloads/ParallelCursorWorkFlow.drawio
-
+- [x] New statements and the main workflow.
 - [x] Support different tables types: 
  distributed table, replicated table and system table on master.
 - [x] Support EXPLAIN to display ENDPOINT info.
