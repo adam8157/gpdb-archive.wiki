@@ -96,7 +96,7 @@ postgres=# SELECT * FROM pg_cursors;
 
 ### ENDPOINT
 
-Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. However some query can redirect to segment, some query may still need to gather to the master, so the new term "ENDPOINT" is introduced to present these node entities that when the parallel cursor executed, the query result will be redirected to, not matter they are one master or some segments or all segments.
+Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. However some query can redirect to segment, some query may still need to gather to the master, so the new term "ENDPOINT" is introduced to present these node entities that when the parallel cursor executed, the query result will be redirected to, no matter they are one master or some segments or all segments.
 
 #### Get endpoint info
 Get the current session's endpoints information by SELECT from the view gp_endpoints; while for all sessions endpoints info by SELECT from the UDF gp_endpoints_info(true). For a superuser, he can see all endpoints info of all users', but for non-superuser, he can only see his endpoints info for security reason.
@@ -115,9 +115,11 @@ postgres=# SELECT * FROM gp_endpoints;
  tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25434 |    4 |     10 | INIT
 (3 rows)
 ```
+#### Token of the Parallel Cursor
+Because of the query of "DECLARE ... PARALLEL CURSOR" is executed on the master node, while the endpoints for query result retrieving may on the segment nodes. However, the parallel cursor name is local in one session, which means different sessions can have the same parallel cursor name. So the token is introduced to stands for the parallel cursor, it should be unique in the whole gpdb cluster so that we can retrieve data or monitor the state in other sessions. 
 
 #### Query Type and Endpoints Location
-Just like above sample, some query can be easily redirect to all segments nodes. So there is one endpoint for each segment. Several endpoints number depend on the workloads on specific node is not support yet.
+Just like the above sample, some query can be easily redirected to all segments nodes. So there is one endpoint for each segment. Several endpoints number depend on the workloads on a specific node is not supported yet.
 
 If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after get all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample show that the result will be gathered to MASTER node.
 ```
