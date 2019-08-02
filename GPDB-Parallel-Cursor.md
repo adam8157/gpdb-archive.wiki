@@ -2,11 +2,11 @@
 
 ## Overview
 
-With the segment number increasing, the performance bottleneck on master node becomes more and more obvious.
+With the segment number increasing, the performance bottleneck on the master node becomes more and more obvious.
 
-The parallel cursor feature is designed to reduce the heavy burdens of master node. If possible it will not gather the result to master, and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
+The parallel cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
 
-This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for heavy workload.
+This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for a heavy workload.
 
 ## Design
 
@@ -16,7 +16,7 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 2. Compatibility: control and transfer data via pure unchanged libpq protocol.
 
-3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about transaction. And the client parallel workers can easily detect error by monitoring the master connection and endpoint retrieve sessions separately, without thinking about the notification between them.
+3. Simplicity: the global transaction is tracked by the master connection, the segment connection for retrieving data don't need to care about the transaction. And the client parallel workers can easily detect the error by monitoring the master connection and endpoint retrieve sessions separately, without thinking about the notification between them.
 
 ### The Global WorkFlow
 
@@ -31,7 +31,7 @@ One sample is added into feature branch for demo how to write a tools to paralle
 
 ### PARALLEL CURSOR
 
-The PARALLEL CURSOR is introduced to reduce the heavy burdens of master node.
+The PARALLEL CURSOR is introduced to reduce the heavy burdens of the master node.
 
 The user starts a transaction and declares a parallel cursor for a SELECT query, we introduce the "parallel" keyword here, to distinguish it from the "common" cursors. 
 
@@ -43,7 +43,7 @@ DECLARE PARALLEL CURSOR
 ```
 #### Difference between parallel cursor and normal cursor
 
-The parallel cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan. And EXPLAIN the parallel cursor will also print out the gpdb nodes (master/some segments/all segments) the endpoints exist. See below samples:
+The parallel cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan. And EXPLAIN the parallel cursor will also print out the gpdb nodes (master/some segments/all segments) the endpoints exist. See the below samples:
 
 ```
 postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
@@ -104,7 +104,7 @@ Get the current session's endpoints information by SELECT from the view gp_endpo
 User can monitor the endpoints by the endpoint status:
 - INIT: after `DECLARE PARALLEL CURSOR`.
 - READY: after `EXECUTE PARALLEL CURSOR`, and the endpoint is ready for retrieving.
-- RETRIEVING: a client is retrieving data from the endpoint. When a client just retrieve some of the result set, after the retrieve statement return, the endpoint status reset to 'READY'.
+- RETRIEVING: a client is retrieving data from the endpoint. When a client just retrieves partial of the result set, after the RETRIEVE statement returns, the endpoint status reset to 'READY'.
 - FINISH: a client has finished retrieving data from the endpoint.
 ```
 postgres=# SELECT * FROM gp_endpoints;
@@ -121,7 +121,7 @@ Because of the query of "DECLARE ... PARALLEL CURSOR" is executed on the master 
 #### Query Type and Endpoints Location
 Just like the above sample, some query can be easily redirected to all segments nodes. So there is one endpoint for each segment. Several endpoints number depend on the workloads on a specific node is not supported yet.
 
-If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after get all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample show that the result will be gathered to MASTER node.
+If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after getting all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample shows that the result will be gathered to MASTER node.
 ```
 postgres=# DECLARE c2 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
 DECLARE PARALLEL CURSOR
@@ -131,7 +131,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c2';
  tk01091504591027032512 | c2         |        24 | Mrmbp.local | 15432 |    1 |     10 | INIT
 (1 row)
 ```
-If the query of the parallel cursor contains query directly dispatching, then the endpoints only exists on the relevant segments. Below sample show that the result only exists on segment nodes with dbid=2 and dbid=3.
+If the query of the parallel cursor contains query directly dispatching, then the endpoints only exist on the relevant segments. Below sample shows that the result only exists on segment nodes with dbid=2 and dbid=3.
 ```
 postgres=# DECLARE c3 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
 DECLARE PARALLEL CURSOR
@@ -154,7 +154,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
 (1 row)
 ```
 ### EXECUTE PARALLEL CURSOR
-To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
+To start the query, a user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
 
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
@@ -229,15 +229,15 @@ gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
 ----
 (0 row)
 ```
-Note that even the endpoint finish retrieving, the RETRIEVE statement can still return 0 rows without reporting error, which is similar to the FETCH statement.
+Note that even the endpoint finish retrieving, the RETRIEVE statement can still return 0 rows without reporting any error, which is similar to the FETCH statement.
 
-#### Retrieve Mode Connection Sharing
+#### RETRIEVE Mode Connection Sharing
 
-For performance consideration, one retrieve mode connection can support retrieving multiple tokens' data, so user don't need to re-connect retrieve mode connection to endpoints.
+For performance consideration, one RETRIEVE mode connection can support retrieving multiple tokens' data, so user doesn't need to re-connect retrieve mode connection to endpoints.
 
 #### Retrieve Mode Query Type Restriction
 
-Because of the retrieve mode connection sharing, only SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
+Because of the retrieve mode connection sharing, only the SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
 
 #### Endpoint Only Attached To One Retrieve Session
 Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the 'EXECUTE PARALLEL CURSOR' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
@@ -282,11 +282,11 @@ PGOPTIONS='-c gp_session_role=utility' psql  -p 25432 -Ugpadmin -d postgres
 ### Done
 - [x] New statements and the global workflow.
 - [x] Support all different tables types: 
-  - system table on master
-  - distributed table on all segments
-  - replicated table and on any segment
-- [x] Support EXPLAIN to display ENDPOINT info with changed plan.
-- [x] Cascade cancel/terminate for process of the Parallel Cursor QD, endpoint QE and retrieve backend.
+  - The system table on the master
+  - The distributed table on all segments
+  - The replicated table and on any segment
+- [x] Support EXPLAIN to display ENDPOINT info with the changed plan.
+- [x] Cascade cancel/terminate for the processes of the Parallel Cursor QD, endpoint QE and retrieve backend.
 - [x] Retrieve mode authentication and query type restriction
 - [x] Transfer dynamic length type data and transient record types
 - [x] Extend existing test framework to support testing this feature
