@@ -156,8 +156,6 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
 ### EXECUTE PARALLEL CURSOR
 To start the query, user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
 
-However the endpoint will wait for retrieving forever if no retrieve statement comes, so the "EXECUTE PARALLEL CURSOR" will wait forever, specially in case of that client code has bug in the retrieve session. In this case, user need to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
-
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ...
@@ -245,7 +243,7 @@ Because of the retrieve mode connection sharing, only SELECT statement on 'GP_EN
 Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the 'EXECUTE PARALLEL CURSOR' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
 ```
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
-ERROR:  canceling MPP operation: "Endpoint retrieve session quit, all unfinished endpoint backends will be cancelled"  (seg0 10.34.49.18:25432 pid=50627)
+ERROR:  canceling MPP operation: "Endpoint retrieve session quit, all unfinished endpoint backends will be canceled"  (seg0 10.34.49.18:25432 pid=50627)
 ```
 
 ### EXECUTE PARALLEL CURSOR returns and re-execute
@@ -254,13 +252,31 @@ After all data from endpoints are retrieved, the "EXECUTE PARALLEL CURSOR" comma
 gpadmin=# EXECUTE PARALLEL CURSOR c1;
 EXECUTE PARALLEL CURSOR
 ```
-Because now the parallel cursor don't support scrollable cursor option, if user want to refetch the results of the query, they can re-run the "EXECUTE PARALLEL CURSOR" query. 
+Because now the parallel cursor doesn't support scrollable cursor option, if the user wants to re-fetch the results of the query, they can re-run the "EXECUTE PARALLEL CURSOR" query. 
 
-After finish using the parallel cursor, user can close it. Because now the parallel cursor don't support holdable cursor option, so it will be closed automatically when transaction end.
+After finish using the parallel cursor, the user can close it. Because now the parallel cursor doesn't support holdable cursor option, so it will be closed automatically when transaction end.
 ```
 postgres=# close c1;
 CLOSE CURSOR
 ```
+### Monitor the Wait State of the PARALLEL CURSOR
+
+Now the "EXECUTE PARALLEL CURSOR" will wait until all endpoints finish retrieving results, it makes the user client code much simpler. 
+
+However the endpoint will wait for retrieving forever if no retrieve statement comes, so the "EXECUTE PARALLEL CURSOR" will wait forever, especially in case of that client code has a bug in the retrieve session. In this case, the user needs to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
+
+In case of the retrieve session exit without finish retrieving all data of some endpoints, the query related to these unfinished endpoints will be canceled automatically.
+
+The last be not the least, if the "EXECUTE PARALLEL CURSOR" still hang for an unknown reason, the DBA can still get all endpoints info created by all users by below SQL:
+``` 
+SELECT * from gp_endpoints_info(true);
+```
+And connect to the endpoints using utility mode, and calling pg_cancel_backend() to cancel the senderpid and receiverpid of the endpoint which has unexpected status.
+```
+PGOPTIONS='-c gp_session_role=utility' psql  -p 25432 -Ugpadmin -d postgres
+> select pg_cancel_backend(senderpid),pg_cancel_backend(receiverpid) from gp_endpoints_status_info() where token='tk01091504591027032512';
+```
+
 
 ## Current status
 ### Done
