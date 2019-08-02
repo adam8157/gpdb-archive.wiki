@@ -162,13 +162,13 @@ gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ```
 
 ### Retrieve Mode Connection To Endpoints For Retrieving Data
-Now user could connect to each endpoint via "retrieve" mode to retrieve results. 
+Now the user could connect to each endpoint via "retrieve" mode to retrieve results. 
 
-The reason why we introduce the "RETRIEVE" mode connection is: the client want to connect directly to gpdb segments (in case of the endpoint exists on segment) without change any pg_hba.conf on gpdb segments. Instead user need to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
+The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication, instead, the user needs to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
 
 #### Check Endpoint Ready Before Retrieving
 
-On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However because it still need to take sometime after 'EXECUTE PARALLEL CURSOR' and before the endpoint status changed to 'READY'. So before retrieving data, user should check that the status of endpoint. There are 2 ways:
+On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However, because it still needs to take sometime after 'EXECUTE PARALLEL CURSOR' and before the endpoint status changed to 'READY'. So before retrieving data, the user should check that the status of the endpoint. There are 2 ways:
 - In retrieve mode connection to endpoint: SELECT * FROM GP_ENDPOINTS_STATUS_INFO();
 - In other connection to master: SELECT * FROM gp_endpoints_info(true);
 
