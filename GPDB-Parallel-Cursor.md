@@ -164,7 +164,9 @@ gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ### Retrieve Mode Connection To Endpoints For Retrieving Data
 Now the user could connect to each endpoint via "retrieve" mode to retrieve results. 
 
-The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication, instead, the user needs to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user.
+The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication, instead, the user needs to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user. 
+
+If retrieve mode authentication failed, then it will fall back to the normal authentication, because the normal authentication is considered to be more secure and has more privilege. However, if all these 2 authentications failed, the error message may be reported by the normal authentication, which may be a little confusing. 
 
 #### Check Endpoint Ready Before Retrieving
 
