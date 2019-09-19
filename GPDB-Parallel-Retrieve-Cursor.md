@@ -1,10 +1,10 @@
-# GPDB Parallel Cursor
+# GPDB Parallel Retrieve Cursor
 
 ## Overview
 
 With the segment number increasing, the performance bottleneck on the master node becomes more and more obvious.
 
-The parallel cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
+The parallel retrieve cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
 
 This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for a heavy workload.
 
@@ -20,30 +20,30 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 ### The Global WorkFlow
 
-![GPDB ParallelCursor WorkFlow](https://raw.githubusercontent.com/wiki/greenplum-db/gpdb/images/ParallelCursorWorkFlow.png)
+![GPDB ParallelRetrieveCursor WorkFlow](https://raw.githubusercontent.com/wiki/greenplum-db/gpdb/images/ParallelRetrieveCursorWorkFlow.png)
 
 #### Sample
 
 One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result:
-[src/test/examples/test_parallel_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_cursor.c).
+[src/test/examples/test_parallel_retrieve_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_retrieve_cursor.c).
 
 ## Design Details
 
-### PARALLEL CURSOR
+### PARALLEL RETRIEVE CURSOR
 
-The PARALLEL CURSOR is introduced to reduce the heavy burdens of the master node.
+The PARALLEL RETRIEVE CURSOR is introduced to reduce the heavy burdens of the master node.
 
-The user starts a transaction and declares a parallel cursor for a SELECT query, we introduce the "parallel" keyword here, to distinguish it from the "common" cursors. 
+The user starts a transaction and declares a parallel retrieve cursor for a SELECT query, we introduce the "parallel retrieve cursor" to distinguish it from the "common" cursors. The name may be too long, but it will not conflict with [the PostgreSQL keyword "PARALLEL" in the discussion](https://www.postgresql.org/message-id/98760523-a0d2-8705-38e3-c4602ecf2448%402ndquadrant.com).
 
 ```
 postgres=# BEGIN;
 BEGIN
-postgres=# DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
-DECLARE PARALLEL CURSOR
+postgres=# DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1;
+DECLARE PARALLEL RETRIEVE CURSOR
 ```
-#### Difference between parallel cursor and normal cursor
+#### Difference between parallel retrieve cursor and normal cursor
 
-The parallel cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan. And EXPLAIN the parallel cursor will also print out the gpdb nodes (master/some segments/all segments) the endpoints exist. See the below samples:
+The parallel retrieve cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan, and EXPLAIN the parallel cursor will also print out the endpoints exist on which gpdb nodes(master/some segments/all segments). See the below samples:
 
 ```
 postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
@@ -54,7 +54,7 @@ postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
  Optimizer: Postgres query optimizer
 (3 rows)
 
-postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
+postgres=# EXPLAIN DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1;
                      QUERY PLAN
 ----------------------------------------------------
  Seq Scan on t1  (cost=0.00..4.00 rows=34 width=14)
@@ -62,7 +62,7 @@ postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1;
  Optimizer: Postgres query optimizer
 (3 rows)
 
-postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
+postgres=# EXPLAIN DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
                     QUERY PLAN
 ---------------------------------------------------
  Seq Scan on t1  (cost=0.00..4.50 rows=2 width=14)
@@ -71,7 +71,7 @@ postgres=# EXPLAIN DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or
  Optimizer: Postgres query optimizer
 (4 rows)
 
-postgres=# explain DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
+postgres=# explain DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 order by 1;
                                   QUERY PLAN
 ------------------------------------------------------------------------------
  Gather Motion 3:1  (slice1; segments: 3)  (cost=7.32..7.57 rows=100 width=4)
@@ -84,56 +84,54 @@ postgres=# explain DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
 (7 rows)
 ```
 
-After the parallel cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel one.
+After the parallel cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel retrieve cursor.
 
 ```
 postgres=# SELECT * FROM pg_cursors;
- name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel |         creation_time
-------+--------------------------------------------------+-------------+-----------+---------------+-------------+-------------------------------
- c1   | DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           | 2019-07-05 11:28:11.749239+08
+ name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel_trv |         creation_time
+------+--------------------------------------------------+-------------+-----------+---------------+-----------------+-------------------------------
+ c1   | DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           
+    | 2019-07-05 11:28:11.749239+08
 (1 row)
 ```
 
 ### ENDPOINT
 
-Once the parallel cursor is declared, the user could `EXECUTE` it and `RETRIEVE` result data from endpoints in parallel. However some query can redirect to segment, some query may still need to gather to the master, so the new term "ENDPOINT" is introduced to present these node entities that when the parallel cursor executed, the query result will be redirected to, no matter they are one master or some segments or all segments.
+Once the parallel retrieve cursor is declared, the query is run and the endpoints become ready, then the user can `RETRIEVE` result data from endpoints in parallel. However some query can redirect to segment, some query may still need to gather to the master, so the new term "ENDPOINT" is introduced to present these node entities that when the parallel retrieve cursor executed, the query result will be redirected to, no matter they are one master or some segments or all segments.
 
 #### Get endpoint info
 Get the current session's endpoints information by SELECT from the view gp_endpoints; while for all sessions endpoints info by SELECT from the UDF gp_endpoints_info(true). For a superuser, he can see all endpoints info of all users', but for non-superuser, he can only see his endpoints info for security reason.
 
 User can monitor the endpoints by the endpoint status:
-- INIT: after `DECLARE PARALLEL CURSOR`.
-- READY: after `EXECUTE PARALLEL CURSOR`, and the endpoint is ready for retrieving.
+- READY: after `DECLARE PARALLEL CURSOR`, and the endpoint is ready for retrieving.
 - RETRIEVING: a client is retrieving data from the endpoint. When a client just retrieves partial of the result set, after the RETRIEVE statement returns, the endpoint status reset to 'READY'.
 - FINISH: a client has finished retrieving data from the endpoint.
+- RELEASED: after some error when retrieving data, but before `CLOSE` it.
 ```
-postgres=# SELECT * FROM gp_endpoints;
-         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
-------------------------+------------+-----------+-------------+-------+------+--------+--------
- tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25432 |    2 |     10 | INIT
- tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25433 |    3 |     10 | INIT
- tk01065229061552603877 | c1         |        23 | Mrmbp.local | 25434 |    4 |     10 | INIT
+postgres=# SELECT * from GP_ENDPOINTS;
+               token                | cursorname | sessionid | hostname | port  | dbid | userid | status |     endpointname
+------------------------------------+------------+-----------+----------+-------+------+--------+--------+----------------------
+ tk071500004015dc6da471b20417afed65 | c1         |      5383 | mdw      | 25432 |    2 |     10 | READY  | c1_00001507_00000000
+ tk071500004015dc6da471b20417afed65 | c1         |      5383 | mdw      | 25433 |    3 |     10 | READY  | c1_00001507_00000001
+ tk071500004015dc6da471b20417afed65 | c1         |      5383 | mdw      | 25434 |    4 |     10 | READY  | c1_00001507_00000002
 (3 rows)
 ```
-#### Token of the Parallel Cursor
-Because of the query of "DECLARE ... PARALLEL CURSOR" is executed on the master node, while the endpoints for query result retrieving may on the segment nodes. However, the parallel cursor name is local in one session, which means different sessions can have the same parallel cursor name. So the token is introduced to stands for the parallel cursor, it should be unique in the whole gpdb cluster so that we can retrieve data or monitor the state in other sessions. 
-
 #### Query Type and Endpoints Location
-Just like the above sample, some query can be easily redirected to all segments nodes. So there is one endpoint for each segment. Several endpoints number depend on the workloads on a specific node is not supported yet.
+Just like the above sample, some query can be easily redirected to all segments nodes. So there is one endpoint for each segment. One or several endpoints depend on the workloads on a specific node is not supported yet.
 
-If the query of the parallel cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after getting all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD. Below sample shows that the result will be gathered to MASTER node.
+If the query of the parallel retrieve cursor contains an aggregate function, e.g. sum() or count(), or some operator only performed after getting all results of the query, e.g. ORDER BY/GROUP BY, there will be only one endpoint on MASTER since the result has been aggregated on QD(In future it can be further change plan to redirect to one segment). Below sample shows that the result will be gathered to the MASTER node.
 ```
-postgres=# DECLARE c2 PARALLEL CURSOR FOR SELECT * FROM t1 order by 1;
-DECLARE PARALLEL CURSOR
+postgres=# DECLARE c2 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 order by 1;
+DECLARE PARALLEL RETRIEVE CURSOR
 postgres=# SELECT * FROM gp_endpoints where cursorname = 'c2';
-         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
+         token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status |     endpointname
 ------------------------+------------+-----------+-------------+-------+------+--------+--------
- tk01091504591027032512 | c2         |        24 | Mrmbp.local | 15432 |    1 |     10 | INIT
+ tk01091504591027032512 | c2         |        24 | Mrmbp.local | 15432 |    1 |     10 | READY  | c1_00001507_00000000
 (1 row)
 ```
-If the query of the parallel cursor contains query directly dispatching, then the endpoints only exist on the relevant segments. Below sample shows that the result only exists on segment nodes with dbid=2 and dbid=3.
+If the query of the parallel retrieve cursor contains query directly dispatching, then the endpoints only exist on the relevant segments. Below sample shows that the result only exists on segment nodes with dbid=2 and dbid=3.
 ```
-postgres=# DECLARE c3 PARALLEL CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
+postgres=# DECLARE c3 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
 DECLARE PARALLEL CURSOR
 postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
          token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
@@ -145,7 +143,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
 
 If the query only SELECT FROM the replicated table, even if it has ORDER BY clause, it can still redirect to one specific segment(now it choose the segment node according to the session id).
 ```
-postgres=# DECLARE c4 PARALLEL CURSOR FOR SELECT * FROM rt1 order by 1;
+postgres=# DECLARE c4 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM rt1 order by 1;
 DECLARE PARALLEL CURSOR
 postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
          token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
@@ -153,7 +151,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
  tk04714584939403536761 | c4         |        24 | Mrmbp.local | 25432 |    2 |     10 | INIT
 (1 row)
 ```
-### EXECUTE PARALLEL CURSOR
+
 To start the query, a user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
 
 ```
