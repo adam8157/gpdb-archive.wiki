@@ -160,9 +160,12 @@ gpadmin=# EXECUTE PARALLEL CURSOR c1;
 ```
 
 ### Retrieve Mode Connection To Endpoints For Retrieving Data
+
 Now the user could connect to each endpoint via "retrieve" mode to retrieve results. 
 
-The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication, instead, the user needs to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user. 
+The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication. Instead, the user needs to provide the token of the endpoint as the authentication password, and the owner of the parallel cursor as the retrieve mode authentication user. 
+
+Because of the query of "DECLARE ... PARALLEL RETRIEVE CURSOR" is executed on the master node, while the endpoints for query result retrieving may on the segment nodes. However, the parallel retrieve cursor name is local in one session, which means different sessions can have the same parallel cursor name. So gpdb need to know the retrieve session is mapped to which session in the master connection. Basing the authentication token, the retrieve mode connection to endpoints can figure out the corresponding connection session on the master. 
 
 #### Retrieve Result
 
@@ -210,6 +213,23 @@ gpadmin=# RETRIEVE ALL FROM ENDPOINT c1_00001507_00000003;
 ```
 Note that even the endpoint finish retrieving, the RETRIEVE statement can still return 0 rows without reporting any error, which is similar to the FETCH statement.
 
+#### Endpoint Status During Retrieving
+
+In retrieve mode connection, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However, in case of some error occurs or the user wants some details info about the endpoint, the user can call below UDF in retrieve mode connection to endpoint: `SELECT * FROM GP_ENDPOINTS_STATUS_INFO();`
+
+```
+$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25432 gpadmin
+Password:
+psql (9.4beta1)
+Type "help" for help.
+
+postgres=# SELECT * FROM GP_ENDPOINTS_STATUS_INFO() where token='tk01065229061552603877';
+         token          | databaseid | senderpid | receiverpid | status | dbid | sessionid | userid
+------------------------+------------+-----------+-------------+--------+------+-----------+--------
+ tk01065229061552603877 |      12813 |     84259 |          -1 | READY  |    2 |        24 |     10
+(1 row)
+```
+
 #### RETRIEVE Mode Connection Sharing
 
 For performance consideration, one RETRIEVE mode connection can support retrieving the result of multiple parallel retrieve cursors in the same session, so the user doesn't need to re-connect retrieve mode connection to endpoints except that the session connected to the master logout.
@@ -238,7 +258,7 @@ Because now the parallel retrieve cursor doesn't support scrollable cursor optio
 
 This step is optional. If the user can retrieve all results from all endpoints successfully, then it is unnecessary to monitor it on the master. However, for simpler usage, the monitor UDF can be called on the master so that if any error will be rethrown to the master session, it supports 2 modes: Wait or NoWait.
 
-Here just use UDF instead of the new statement like 'CHECK PARALLEL RETRIEVE CURSOR c1 NOWAIT;' because it needs to return values (finished or not finished), however the python pygresql API and the JDBC don't support returning different values for the new statement.
+Here just use UDF instead of the new statement like 'CHECK PARALLEL RETRIEVE CURSOR c1 NOWAIT;' because it needs to return values (finished or not finished), however, the python pygresql API and the JDBC don't support returning different values for the new statement.
 
 #### NoWait Mode Monitor
 UDF gp_check_parallel_retrieve_cursor(text) is designed for checking if
