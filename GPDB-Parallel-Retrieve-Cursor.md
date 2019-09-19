@@ -334,6 +334,9 @@ PGOPTIONS='-c gp_session_role=utility' psql  -p 25432 -Ugpadmin -d postgres
   - The system table on the master
   - The distributed table on all segments
   - The replicated table and on any segment
+- [x] Support 2 modes execution status monitor: 
+  - Wait: SELECT gp_wait_parallel_retrieve_cursor(‘cursor_name’);
+  - NoWait: SELECT gp_check_parallel_retrieve_cursor(‘cursor_name’);
 - [x] Support EXPLAIN to display ENDPOINT info with the changed plan.
 - [x] Cascade cancel/terminate for the processes of the Parallel Cursor QD, endpoint QE and retrieve backend.
 - [x] Retrieve mode authentication and query type restriction
@@ -347,5 +350,5 @@ PGOPTIONS='-c gp_session_role=utility' psql  -p 25432 -Ugpadmin -d postgres
 - [ ] User defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
 - [ ] User preferred endpoint number, same as above item, now endpoint number is fixed by the query planner.
 - [ ] Dynamic endpoint number for each gpdb node according to the data workload.
-- [ ] Support new mode: EXECUTE PARALLEL CURSOR ... NOWAIT.
+
 
