@@ -164,33 +164,12 @@ Now the user could connect to each endpoint via "retrieve" mode to retrieve resu
 
 The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case of the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication, instead, the user needs to provide the token of the endpoint as the password, and the owner of the parallel cursor as the retrieve mode connection user. 
 
-If retrieve mode authentication failed, then it will fall back to the normal authentication, because the normal authentication is considered to be more secure and has more privilege. However, if all these 2 authentications failed, the error message may be reported by the normal authentication, which may be a little confusing. 
-
-#### Check Endpoint Ready Before Retrieving
-
-On retrieve mode, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However, because it still needs to take sometime after 'EXECUTE PARALLEL CURSOR' and before the endpoint status changed to 'READY'. So before retrieving data, the user should check that the status of the endpoint. There are 2 ways:
-- In retrieve mode connection to endpoint: SELECT * FROM GP_ENDPOINTS_STATUS_INFO();
-- In other connection to master: SELECT * FROM gp_endpoints_info(true);
-
-```
-$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25432 gpadmin
-Password:
-psql (9.4beta1)
-Type "help" for help.
-
-postgres=# SELECT * FROM GP_ENDPOINTS_STATUS_INFO() where token='tk01065229061552603877';
-         token          | databaseid | senderpid | receiverpid | status | dbid | sessionid | userid
-------------------------+------------+-----------+-------------+--------+------+-----------+--------
- tk01065229061552603877 |      12813 |     84259 |          -1 | READY  |    2 |        24 |     10
-(1 row)
-```
-
 #### Retrieve Result
 
 Now user can run RETRIEVE statement in the retrieve mode connection to endpoints.
 
 ```
-gpadmin=# RETRIEVE 1000 FROM tk01065229061552603877;
+gpadmin=# RETRIEVE 1000 FROM ENDPOINT c1_00001507_00000000;
  c1
 ----
   2
@@ -203,7 +182,7 @@ Password:
 psql (9.4beta1)
 Type "help" for help.
 
-gpadmin=# RETRIEVE 100 FROM tk01065229061552603877;
+gpadmin=# RETRIEVE 100 FROM ENDPOINT c1_00001507_00000001;
  c1
 ----
   1
@@ -218,13 +197,13 @@ $ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25434 gpadmin
 Password:
 psql (9.4beta1)
 Type "help" for help.
-gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
+gpadmin=# RETRIEVE ALL FROM ENDPOINT c1_00001507_00000003;
  c1
 ----
   4
 (1 row)
 
-gpadmin=# RETRIEVE ALL FROM tk01065229061552603877;
+gpadmin=# RETRIEVE ALL FROM ENDPOINT c1_00001507_00000003;
  c1
 ----
 (0 row)
@@ -233,41 +212,92 @@ Note that even the endpoint finish retrieving, the RETRIEVE statement can still 
 
 #### RETRIEVE Mode Connection Sharing
 
-For performance consideration, one RETRIEVE mode connection can support retrieving multiple tokens' data, so user doesn't need to re-connect retrieve mode connection to endpoints.
+For performance consideration, one RETRIEVE mode connection can support retrieving the result of multiple parallel retrieve cursors in the same session, so the user doesn't need to re-connect retrieve mode connection to endpoints except that the session connected to the master logout.
 
 #### Retrieve Mode Query Type Restriction
 
-Because of the retrieve mode connection sharing, only the SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
+Because of the retrieve mode connection will skip normal authentication controlled by pg_hba.conf, only the SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
 
 #### Endpoint Only Attached To One Retrieve Session
-Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the 'EXECUTE PARALLEL CURSOR' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
+Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
 ```
-gpadmin=# EXECUTE PARALLEL CURSOR c1;
+postgres=# SELECT gp_wait_parallel_retrieve_cursor('c1'); <waiting...>
 ERROR:  canceling MPP operation: "Endpoint retrieve session quit, all unfinished endpoint backends will be canceled"  (seg0 10.34.49.18:25432 pid=50627)
 ```
 
-### EXECUTE PARALLEL CURSOR returns and re-execute
-After all data from endpoints are retrieved, the "EXECUTE PARALLEL CURSOR" command will return.
-```
-gpadmin=# EXECUTE PARALLEL CURSOR c1;
-EXECUTE PARALLEL CURSOR
-```
-Because now the parallel cursor doesn't support scrollable cursor option, if the user wants to re-fetch the results of the query, they can re-run the "EXECUTE PARALLEL CURSOR" query. 
-
-After finish using the parallel cursor, the user can close it. Because now the parallel cursor doesn't support holdable cursor option, so it will be closed automatically when transaction end.
+After finish using the parallel retrieve cursor, the user can close it. Because now the parallel retrieve cursor doesn't support holdable cursor option, so it will be closed automatically when transaction end.
 ```
 postgres=# close c1;
 CLOSE CURSOR
 ```
-### Monitor the Wait State of the PARALLEL CURSOR
+### Re-Execute Parallel Retrieve Cursor
 
-Now the "EXECUTE PARALLEL CURSOR" will wait until all endpoints finish retrieving results, it makes the user client code much simpler. 
+Because now the parallel retrieve cursor doesn't support scrollable cursor option, if the user wants to re-fetch the results of the query, they can re-run the "DECLARE PARALLEL RETRIEVE CURSOR" query. 
 
-However the endpoint will wait for retrieving forever if no retrieve statement comes, so the "EXECUTE PARALLEL CURSOR" will wait forever, especially in case of that client code has a bug in the retrieve session. In this case, the user needs to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
+### Monitor the State of the PARALLEL RETRIEVE CURSOR
+
+This step is optional. If the user can retrieve all results from all endpoints successfully, then it is unnecessary to monitor it on the master. However, for simpler usage, the monitor UDF can be called on the master so that if any error will be rethrown to the master session, it supports 2 modes: Wait or NoWait.
+
+Here just use UDF instead of the new statement like 'CHECK PARALLEL RETRIEVE CURSOR c1 NOWAIT;' because it needs to return values (finished or not finished), however the python pygresql API and the JDBC don't support returning different values for the new statement.
+
+#### NoWait Mode Monitor
+UDF gp_check_parallel_retrieve_cursor(text) is designed for checking if
+all endpoints have been fully retrieved for the given parallel cursor.
+It will abort the current transaction if any error happens in the
+retrieving sessions. If error happens, the parallel retrieve cursor will
+be closed and all related endpoints will be freed.
+
+Syntax:
+gp_check_parallel_retrieve_cursor(cursor_name)
+
+cursor_name is the parallel retrieve cursor name to be checked.
+It returns true if all endpoints have been fully retrieved. If any
+endpoint for the cursor has data remained, it returns false. It throws
+an error message if any error happens during retrieving on segments.
+
+Examples:
+```
+postgres=# SELECT * FROM gp_check_parallel_retrieve_cursor('c1');
+ finished 
+----------
+ f        
+(1 row)
+```
+
+#### Wait Mode Monitor
+
+UDF gp_wait_parallel_retrieve_cursor(text) is designed to block until
+all the endpoints have been fully retrieved for the given parallel
+retrieve cursor. It will block the master session until all the relevant
+endpoints are fully retrieved or any error happens in the retrieving
+sessions. When error happens, the current transaction will be aborted,
+all parallel retrieve cursors and their endpoints in current transaction
+will be freed. If it is interrupted by signals, the transaction will be
+aborted as well.
+
+Syntax:
+gp_wait_parallel_retrieve_cursor(cursor_name)
+
+It will only return true if all endpoints fully retrieved. In any other
+cases, an error message will be thrown.
+
+Examples:
+```
+postgres=# SELECT * FROM gp_wait_parallel_retrieve_cursor('c2'); <waiting...>
+ finished
+----------
+ t
+(1 row)
+```
+#### Notes for WAIT mode monitor
+
+Now the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will wait until all endpoints finish retrieving results, it makes the user client code much simpler. 
+
+However the endpoint will wait for retrieving forever if no retrieve statement comes, so the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will wait forever, especially in case of that client code has a bug in the retrieve session. In this case, the user needs to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
 
 In case of the retrieve session exit without finish retrieving all data of some endpoints, the query related to these unfinished endpoints will be canceled automatically.
 
-The last be not the least, if the "EXECUTE PARALLEL CURSOR" still hang for an unknown reason, the DBA can still get all endpoints info created by all users by below SQL:
+The last be not the least, if the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' still hang for an unknown reason, the DBA can still get all endpoints info created by all users by below SQL:
 ``` 
 SELECT * from gp_endpoints_info(true);
 ```
@@ -276,7 +306,6 @@ And connect to the endpoints using utility mode, and calling pg_cancel_backend()
 PGOPTIONS='-c gp_session_role=utility' psql  -p 25432 -Ugpadmin -d postgres
 > select pg_cancel_backend(senderpid),pg_cancel_backend(receiverpid) from gp_endpoints_status_info() where token='tk01091504591027032512';
 ```
-
 
 ## Current status
 ### Done
