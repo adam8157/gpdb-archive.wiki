@@ -88,10 +88,10 @@ After the parallel cursor is declared, the user could query its details from pg\
 
 ```
 postgres=# SELECT * FROM pg_cursors;
- name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel_trv |         creation_time
+ name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel_rtrv |         creation_time
 ------+--------------------------------------------------+-------------+-----------+---------------+-----------------+-------------------------------
  c1   | DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           
-    | 2019-07-05 11:28:11.749239+08
+     | 2019-07-05 11:28:11.749239+08
 (1 row)
 ```
 
