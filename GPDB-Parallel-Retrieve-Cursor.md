@@ -24,8 +24,10 @@ This feature is originally designed for implementing [gp2gp feature](https://git
 
 #### Sample
 
-One sample is added into feature branch for demo how to write a tools to parallel retrieve gpdb query result:
-[src/test/examples/test_parallel_retrieve_cursor.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_retrieve_cursor.c).
+2 samples are added into the feature branch for demo how to write a tool to parallel retrieve gpdb query result:
+- Wait mode monitor: [src/test/examples/test_parallel_retrieve_cursor_wait.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_retrieve_cursor_wait.c)
+- NoWait mode monitor: [src/test/examples/test_parallel_retrieve_cursor_nowait.c](https://github.com/liming01/gpdb/blob/feature_parallelcursor/src/test/examples/test_parallel_retrieve_cursor_nowait.c)
+
 
 ## Design Details
 
