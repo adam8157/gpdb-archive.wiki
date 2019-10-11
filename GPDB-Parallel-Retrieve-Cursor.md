@@ -215,12 +215,16 @@ gpadmin=# RETRIEVE ALL FROM ENDPOINT c1_00001507_00000003;
 ```
 Note that even the endpoint finish retrieving, the RETRIEVE statement can still return 0 rows without reporting any error, which is similar to the FETCH statement.
 
+#### Retrieve Mode Query Type Restriction
+
+Because of the retrieve mode connection will skip normal authentication controlled by pg_hba.conf, only the  RETRIEVE statement is allowed in retrieve mode connection for security reasons.
+
 #### Endpoint Status During Retrieving
 
-In retrieve mode connection, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However, in case of some error occurs or the user wants some details info about the endpoint, the user can call below UDF in retrieve mode connection to endpoint: `SELECT * FROM GP_ENDPOINTS_STATUS_INFO();`
+In retrieve mode connection, the only valid operation is `RETRIEVE`, which is similar to the `FETCH` operation. However, in case of some error occurs or the DBA wants some details info (e.g. endpoint QE PID and the related retrieve session PID ) about the endpoint, the user can call below UDF in the utility mode connection to endpoint: `SELECT * FROM GP_ENDPOINTS_STATUS_INFO();` For the normal user, the only way to get the endpoints info and status is to query on QD: `SELECT * FROM GP_ENDPOINTS;` or `SELECT * FROM gp_endpoints_info(true)`.
 
 ```
-$ PGOPTIONS='-c gp_session_role=retrieve' psql -p 25432 gpadmin
+$ PGOPTIONS='-c gp_session_role=utility' psql -p 25432 gpadmin
 Password:
 psql (9.4beta1)
 Type "help" for help.
@@ -235,10 +239,6 @@ postgres=# SELECT * FROM GP_ENDPOINTS_STATUS_INFO() where token='tk0106522906155
 #### RETRIEVE Mode Connection Sharing
 
 For performance consideration, one RETRIEVE mode connection can support retrieving the result of multiple parallel retrieve cursors in the same session, so the user doesn't need to re-connect retrieve mode connection to endpoints except that the session connected to the master logout.
-
-#### Retrieve Mode Query Type Restriction
-
-Because of the retrieve mode connection will skip normal authentication controlled by pg_hba.conf, only the SELECT statement on 'GP_ENDPOINTS_STATUS_INFO()' and RETRIEVE statement is allowed in retrieve mode connection for security reason.
 
 #### Endpoint Only Attached To One Retrieve Session
 Now one endpoint will only be retrieved by one retrieve session, because of the shared message queue restriction. If one endpoint is partially retrieved by one retrieve session, this endpoint can not be retrieved by others anymore, if the retrieve session quit without any action, the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will hang forever. So now if the retrieve session exit without finish retrieving all data of this endpoint, the query related to this endpoint will be canceled automatically with below message:
