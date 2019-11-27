@@ -4,7 +4,7 @@
 
 With the segment number increasing, the performance bottleneck on the master node becomes more and more obvious.
 
-The parallel retrieve cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. When it is executed, user can setup retrieve mode connection to segments for retrieving result data by parallel.
+The parallel retrieve cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. After it is declared, user can setup retrieve mode connection to segments for retrieving result data by parallel.
 
 This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for a heavy workload.
 
@@ -152,13 +152,6 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
 ------------------------+------------+-----------+-------------+-------+------+--------+--------
  tk04714584939403536761 | c4         |        24 | Mrmbp.local | 25432 |    2 |     10 | INIT
 (1 row)
-```
-
-To start the query, a user runs `EXECUTE PARALLEL CURSOR`, the QD which receives this command will start the query and send results to endpoints, it won’t return until all data have been retrieved from endpoints. Design in this way for easily monitor the status of the endpoints, without looping all endpoints to check their status. So that the client code don't need to catch the error for the connection of the endpoints, and then cancel the main client which connect to the gpdb master node. It just only need to check the status of the connection to master.
-
-```
-gpadmin=# EXECUTE PARALLEL CURSOR c1;
-...
 ```
 
 ### Retrieve Mode Connection To Endpoints For Retrieving Data
@@ -313,7 +306,7 @@ postgres=# SELECT * FROM gp_wait_parallel_retrieve_cursor('c2'); <waiting...>
 ```
 #### Notes for WAIT mode monitor
 
-Now the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will wait until all endpoints finish retrieving results, it makes the user client code much simpler. 
+Now the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will wait until all endpoints finish retrieving results, it makes the user client code much simpler. In this way, the client can easily monitor the status of the endpoints, without looping all endpoints to check their status, so that the client code doesn't need to catch the error for the connection of the endpoints, and then cancel the main client which connects to the gpdb master node. It just only needs to check the status of the connection to the master.
 
 However the endpoint will wait for retrieving forever if no retrieve statement comes, so the wait mode monitor UDF 'gp_wait_parallel_retrieve_cursor(cursor_name)' will wait forever, especially in case of that client code has a bug in the retrieve session. In this case, the user needs to set a valid timeout value to the GUC "statement_timeout", so that cancel will be invoked automatically when timeout.
 
