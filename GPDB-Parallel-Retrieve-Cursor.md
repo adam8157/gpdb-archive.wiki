@@ -1,6 +1,6 @@
 # GPDB Parallel Retrieve Cursor
 
-*** The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing. ***
+**The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing.**
 
 ## Overview
 
