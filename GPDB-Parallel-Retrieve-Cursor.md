@@ -1,5 +1,7 @@
 # GPDB Parallel Retrieve Cursor
 
+*** The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing. ***
+
 ## Overview
 
 With the segment number increasing, the performance bottleneck on the master node becomes more and more obvious.
