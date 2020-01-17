@@ -47,7 +47,7 @@ DECLARE PARALLEL RETRIEVE CURSOR
 ```
 #### Difference between parallel retrieve cursor and normal cursor
 
-The parallel retrieve cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan, and EXPLAIN the parallel cursor will also print out the endpoints exist on which gpdb nodes(master/some segments/all segments). See the below samples:
+The parallel retrieve cursor will not gather the result to master if possible, so it will change the query plan. Use the EXPLAIN statement to print the query plan, and EXPLAIN the parallel retrieve cursor will also print out the endpoints exist on which gpdb nodes(master/some segments/all segments). See the below samples:
 
 ```
 postgres=# EXPLAIN DECLARE c1 CURSOR FOR SELECT * FROM t1;
@@ -88,13 +88,13 @@ postgres=# explain DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 orde
 (7 rows)
 ```
 
-After the parallel cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel retrieve cursor.
+After the parallel retrieve cursor is declared, the user could query its details from pg\_cursors. The "is\_parallel" column is to indicate if this cursor is a parallel retrieve cursor.
 
 ```
 postgres=# SELECT * FROM pg_cursors;
  name |                    statement                     | is_holdable | is_binary | is_scrollable | is_parallel_rtrv |         creation_time
 ------+--------------------------------------------------+-------------+-----------+---------------+-----------------+-------------------------------
- c1   | DECLARE c1 PARALLEL CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           
+ c1   | DECLARE c1 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1; | f           | f         | f             | t           
      | 2019-07-05 11:28:11.749239+08
 (1 row)
 ```
@@ -107,7 +107,7 @@ Once the parallel retrieve cursor is declared, the query is run and the endpoint
 Get the current session's endpoints information by SELECT from the view gp_endpoints; while for all sessions endpoints info by SELECT from the UDF gp_endpoints_info(true). For a superuser, he can see all endpoints info of all users, but for non-superuser, he can only see his endpoints info for security reasons.
 
 User can monitor the endpoints by the endpoint status:
-- READY: after `DECLARE PARALLEL CURSOR`, and the endpoint is ready for retrieving.
+- READY: after `DECLARE PARALLEL RETRIEVE CURSOR`, and the endpoint is ready for retrieving.
 - RETRIEVING: a client is retrieving data from the endpoint. When a client just retrieves partial of the result set, after the RETRIEVE statement returns, the endpoint status reset to 'READY'.
 - FINISH: a client has finished retrieving data from the endpoint.
 - RELEASED: after some error when retrieving data but before `CLOSE` it.
@@ -136,7 +136,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c2';
 If the query of the parallel retrieve cursor contains query directly dispatching, then the endpoints only exist on the relevant segments. The below sample shows that the result only exists on segment nodes with dbid=2 and dbid=3.
 ```
 postgres=# DECLARE c3 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM t1 where id=1 or id=2;
-DECLARE PARALLEL CURSOR
+DECLARE PARALLEL RETRIEVE CURSOR
 postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
          token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
 ------------------------+------------+-----------+-------------+-------+------+--------+--------
@@ -148,7 +148,7 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c3';
 If the query only SELECT FROM the replicated table, even if it has the ORDER BY clause, it can still redirect to one specific segment(now it choose the segment node according to the session id).
 ```
 postgres=# DECLARE c4 PARALLEL RETRIEVE CURSOR FOR SELECT * FROM rt1 order by 1;
-DECLARE PARALLEL CURSOR
+DECLARE PARALLEL RETRIEVE CURSOR
 postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
          token          | cursorname | sessionid |  hostname   | port  | dbid | userid | status
 ------------------------+------------+-----------+-------------+-------+------+--------+--------
@@ -160,9 +160,9 @@ postgres=# SELECT * FROM gp_endpoints where cursorname = 'c4';
 
 Now the user could connect to each endpoint via "retrieve" mode to retrieve results. 
 
-The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication. Instead, the user needs to provide the token of the endpoint as the authentication password, and the owner of the parallel cursor as the retrieve mode authentication user. 
+The reason why we introduce the "RETRIEVE" mode connection is: the client wants to connect directly to gpdb segments (in case the endpoint exists on the segments) without change any pg_hba.conf on gpdb segments. By default, pg_hba.conf on segments only allow connection from the master node. However, it is inconvenient for the user to manually add all client workers' hosts to the pg_hba.conf on all segments. So the retrieve mode connection is introduced to skip the pg_hba authentication. Instead, the user needs to provide the token of the endpoint as the authentication password, and the owner of the parallel retrieve cursor as the retrieve mode authentication user. 
 
-Because of the query of "DECLARE ... PARALLEL RETRIEVE CURSOR" is executed on the master node, while the endpoints for query result retrieving may on the segment nodes. However, the parallel retrieve cursor name is local in one session, which means different sessions can have the same parallel cursor name. So gpdb need to know the retrieve session is mapped to which session in the master connection. Basing the authentication token, the retrieve mode connection to endpoints can figure out the corresponding connection session on the master. 
+Because of the query of "DECLARE ... PARALLEL RETRIEVE CURSOR" is executed on the master node, while the endpoints for query result retrieving may on the segment nodes. However, the parallel retrieve cursor name is local in one session, which means different sessions can have the same parallel retrieve cursor name. So gpdb need to know the retrieve session is mapped to which session in the master connection. Basing the authentication token, the retrieve mode connection to endpoints can figure out the corresponding connection session on the master. 
 
 #### Retrieve Result
 
@@ -259,7 +259,7 @@ Here just use UDF instead of the new statement like 'CHECK PARALLEL RETRIEVE CUR
 
 #### NoWait Mode Monitor
 UDF gp_check_parallel_retrieve_cursor(text) is designed for checking if
-all endpoints have been fully retrieved for the given parallel cursor.
+all endpoints have been fully retrieved for the given parallel retrieve cursor.
 It will abort the current transaction if any error happens in the
 retrieving sessions. If an error happens, the parallel retrieve cursor will
 be closed and all related endpoints will be freed.
@@ -338,7 +338,7 @@ The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and revie
   - Wait: SELECT gp_wait_parallel_retrieve_cursor(‘cursor_name’);
   - NoWait: SELECT gp_check_parallel_retrieve_cursor(‘cursor_name’);
 - [x] Support EXPLAIN to display ENDPOINT info with the changed plan.
-- [x] Cascade cancel/terminate for the processes of the Parallel Cursor QD, endpoint QE and retrieve backend.
+- [x] Cascade cancel/terminate for the processes of the parallel retrieve cursor QD, endpoint QE and retrieve backend.
 - [x] Retrieve mode authentication and query type restriction
 - [x] Transfer dynamic length type data and transient record types
 - [x] Extend existing test framework to support testing this feature
@@ -350,5 +350,3 @@ The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and revie
 - [ ] User-defined data distribution for endpoints, now do not support query plan adding data redistribution node. 
 - [ ] User preferred endpoint number, same as the above item, now endpoint number is fixed by the query planner.
 - [ ] Dynamic endpoint number for each gpdb node according to the data workload.
-
-
