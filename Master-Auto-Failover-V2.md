@@ -38,6 +38,7 @@ There are 3 connections among the 3 roles, see con1, con2 and con3 in the Pictur
 | 5 | con2,con3 | O | Master |
 | 6 | con3,con1 | O | Master |
 | 7 | con1,con2,con3 | O | Master|
+
 Table 1. Connectivity among 3 roles
 
 In the following sections, we’ll discuss the details of what the 3 roles will do. To describe things clearly, I’ll use master0 to specify the active master node in the first generation, standby0 to specify the active standby node in the first generation corresponding to master0. Master1 means the master node in the second generation promoted from standby0 and standby1 means the master0 acts as a new standby in the second generation when we bring it up. See Picture 2.
