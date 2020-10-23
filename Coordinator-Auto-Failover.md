@@ -38,6 +38,7 @@ There are 3 connections among the 3 roles, see con1, con2 and con3 in the Pictur
 | 5 | con2,con3 | O | Coordinator |
 | 6 | con3,con1 | O | Coordinator |
 | 7 | con1,con2,con3 | O | Coordinator|
+
 Table 1. Connectivity among 3 roles
 
 In the following sections, we’ll discuss the details of what the 3 roles will do. To describe things clearly, I’ll use coordinator0 to specify the active coordinator node in the first generation, standby0 to specify the active standby node in the first generation corresponding to coordinator0. Coordinator1 means the coordinator node in the second generation promoted from standby0 and standby1 means the coordinator0 acts as a new standby in the second generation when we bring it up. See Picture 2.
@@ -49,7 +50,7 @@ Picture 2.
 ### Case 0
 The monitor can’t connect to any of the coordinator and standby, and there is no replication connection between the coordinator and standby. Neither coordinator nor standby can be active coordinator to provide service.
 
- It’s possible that the roles of both the coordinator0 and standby0 are changed to coordinator. It happens when the standby0 was promoted to coordinator1 and coordinator0 keeps its role, because the coordinator0 can’t receive the messages from the monitor to demote its role.
+It’s possible that the roles of both the coordinator0 and standby0 are changed to coordinator. It happens when the standby0 was promoted to coordinator1 and coordinator0 keeps its role, because the coordinator0 can’t receive the messages from the monitor to demote its role.
 Transmission: 
 When the 2 instances are a pair of coordinator and standby, once the replication connection is established, the coordinator can provide service.
 When the 2 instances are both coordinator(coordinator0 and coordinator1), the replication will never be established without the monitor. Before promotion, the monitor has already recorded the promotion process. So, the coordinator1 will provide the service after it was confirmed by the monitor, and the coordinator0 will be demoted to standby1.
@@ -74,9 +75,7 @@ This case is the super-set of case 1 & 3.
 ### Case 7
 Everything is well.
 
-### Connection between the coordinator and primaries
-Most of the queries need to have interconnect between the coordinator and primaries. It’s possible that the coordinator can’t connect to the segX, but the standby is able to connect to segX. It may be better to promote the standby0 to coordinator1. But the monitor can’t detect the connectivity between the coordinator and primaries. A solution is that the coordinator reports to the monitor how many primaries the coordinator can’t establish to. So the monitor knows the connection health of the coordinator, and takes it into consideration whether to promote the standby0.
-In the next stage, the monitor may also probe the pairs of segments, to retire the existing FTS. The monitor knows the connection health to the primaries, but it may get the different result as the coordinator. The coordinator still needs to report its connection health with the primaries to the monitor.
+
 ## Promotion
 We'll discuss the details how we promote standby0 to coordinator1.
 ### Conditions
@@ -112,9 +111,10 @@ We use two phase promote to promote the standby in either side.
 Before switching to coordinator1, standby0 has several jobs to do.
 
 1. Stops retrying to establish the replication connection and disconnects the current valid replication if exists.
+* If standby0 found that the replication is established recently, it replies the message(`PROMOTE_CONCEL`) to the monitor, and promotion is canceled. Else goto the next step. It means the replication is established recently and the monitor has suggested to promote standby0. It's not safe to promote standby0 now. When the replication is established, the role of coordinator0 is confirmed. (**More discussion???**)
 * Flushes the received WAL records.(May be unnecessary, because all acked WAL records have been flushed to disk)
 * Turns sync-rep on.
-* Promotes itself and finishes local recovery. (coordinator1 could handle 1-phase-commit?)
+* Promotes itself and finishes local recovery. (**coordinator1 could handle 1-phase-commit?**)
 * Notifies all primaries that "Hi, I'm the new coordinator".
 
 The last step resolves the issue discussed in [gpdb-dev](https://groups.google.com/a/greenplum.org/g/gpdb-dev/c/CHNFp_yeX1M/m/q-jFYTI_CwAJ). When there are some backends on primaries associate to coordinator0, theses backends should be terminated before coordinator1 handles queries or starts FTS/GDD.
@@ -137,7 +137,7 @@ The coordinator0 could kill itself, be waiting for network recovery or to be dem
 ### Role
 The coordinator and standby saves its role locally, and they will start as their saved roles. Since promotion always happens before demotion, there can’t be 2 standbys in a pair at any time, i.e. standby0 and standby1. When the instance starts as the coordinator, its role must be confirmed before connecting to the primaries. If not, coordinator0 may run dtx-recovery to abort prepared transactions used by coordinator1.
 
- it can’t provide any database services before the replication connection is established or its role is confirmed by the monitor. There are 4 cases we’ll discuss below.
+The coordinator can’t provide any database services before the replication connection is established or its role is confirmed by the monitor. There are 4 cases we’ll discuss below.
 ### Coordinator & Standby
 (case 4, 7)
 The two instances are a pair of coordinator and standby. When the replication connection is established, their roles are also confirmed by each other.
