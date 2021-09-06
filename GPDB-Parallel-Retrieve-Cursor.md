@@ -1,20 +1,21 @@
 # GPDB Parallel Retrieve Cursor
 
-**The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing.**
+~~**The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing.**~~
+The Latest PR for this feature is https://github.com/greenplum-db/gpdb/pull/12446
 
 ## Overview
 
-With the segment number increasing, the performance bottleneck on the master node becomes more and more obvious.
+With the segment number increasing, the performance bottleneck of on the the coordinator node becomes more and more obvious.
 
-The parallel retrieve cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. After it is declared, the user can setup retrieve mode connection to segments for retrieving result data by parallel.
+The parallel retrieve cursor feature is designed to reduce the heavy burdens of the master node. If possible it will not gather the result to the master and redirect the result to segments. After it is declared, the user can setup so called retrieve mode connection to remote segments for retrieving result data in parallel.
 
-This feature is originally designed for implementing [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used for any tools need to interact with gpdb for a heavy workload.
+This feature is originally designed to implement [gp2gp feature](https://github.com/greenplum-db/gpdb/wiki/Greenplum-to-Greenplum), but it can also be used by any tools that need to read in parallel.
 
 ## Design
 
 ### Principles
 
-1. Efficiency: if the query plan prefers to, transfer data from segments to user client workers directly, without router them to mater node.
+1. Efficiency: if the query plan prefers to, transfer data from segments to user client workers directly, without routing them via the coordinator node.
 
 2. Compatibility: control and transfer data via pure unchanged libpq protocol.
 
