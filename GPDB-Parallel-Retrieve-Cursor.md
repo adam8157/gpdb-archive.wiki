@@ -2,7 +2,7 @@
 
 ~~**The PR [8211](https://github.com/greenplum-db/gpdb/pull/8211) is ready and reviewing.**~~
 The Latest PR for this feature is https://github.com/greenplum-db/gpdb/pull/12446.
-Some of the content in this page is out of date. Please read the [README](https://github.com/paul-guo-/gpdb/blob/feature_parallelcursor2/src/backend/cdb/endpoint/README) in that PR for newest details.
+Some content in this page is out of date. Please read the [README](https://github.com/paul-guo-/gpdb/blob/feature_parallelcursor2/src/backend/cdb/endpoint/README) in that PR for newest details.
 
 
 ## Overview
