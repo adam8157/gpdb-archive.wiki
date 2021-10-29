@@ -1,3 +1,5 @@
+**Note**: _**This is an early design document for the Greenplum Database Resource Group implementation. The page has not been actively maintained and does not reflect the complete current state of the feature**._
+
 Resource Group is new design and rewriting of resource queue and will become next generation of Greenplum resource manager. 
 The work is still in-progress and under active development. 
 
