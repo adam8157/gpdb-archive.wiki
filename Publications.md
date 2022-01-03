@@ -13,3 +13,4 @@ Below is a collection of papers which are the result of the development of Green
 
 ## MADlib
 * Joseph M. Hellerstein, Christoper Ré, Florian Schoppmann, Daisy Zhe Wang, Eugene Fratkin, Aleksander Gorajek, Kee Siong Ng, Caleb Welton, Xixuan Feng, Kun Li, and Arun Kumar. 2012. **[The MADlib analytics library: or MAD skills, the SQL](http://vldb.org/pvldb/vol5/p1700_joehellerstein_vldb2012.pdf)**. Proceedings of the VLDB Endowment. 5, 12 (August 2012), 1700-1711. doi:10.14778/2367502.2367510
+* Jeffrey Cohen, Brian Dolan, Mark Dunlap, Joseph M. Hellerstein, and Caleb Welton.2009. **[MAD Skills: New Analysis Practices for Big Data](http://www.vldb.org/pvldb/vol2/vldb09-219.pdf)**. Proceedings of the VLDB Endowment.2, 2 (2009), 1481-1492. doi:10.14778/1687553.1687576
