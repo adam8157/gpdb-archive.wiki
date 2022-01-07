@@ -59,7 +59,7 @@ The workflow of a gp2gp join, `SELECT * FROM t1, t2 WHERE t1.c1=t2.c1`, t1 is a 
 
 ### How do we break down the design
 
-1. Implement an interface with necessary SQL statements, which kicks off on the master, prepares the data, waits for segment connections to retrieve in parallel. This interface will be valuable for other gpdb tools to easily support high performance data retrieving. This part is extracted to a new feature called ["GPDB Parallel Retrieve Cursor"](https://github.com/greenplum-db/gpdb/wiki/GPDB-Parallel-Retrieve-Cursor)
+1. Implement an interface with necessary SQL statements, which kicks off on the master, prepares the data, waits for segment connections to retrieve in parallel. This interface will be valuable for other gpdb tools to easily support high performance data retrieving. This part is extracted to a new feature called ["GPDB Parallel Retrieve Cursor"](https://github.com/greenplum-db/gpdb/wiki/Parallel-Retrieve-Cursor)
 
 2. Implement an extension, based on FDW and the postgres_fdw extension, which retrieves data from other Greenplum clusters via the interface mentioned above.
 
