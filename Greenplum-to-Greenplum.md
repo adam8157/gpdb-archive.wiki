@@ -119,3 +119,13 @@ Step4: QEs in the local Greenplum cluster can get the endpoints information from
 Step5: In function `IterateForeignScan()`, it retrieves results from endpoints with the token.
 
 Step6: After the result is retrieved, all related cleanup functions will be called on the local and remote clusters.
+
+## FAQ
+
+* How query cancellation is handled?
+
+The connections between local QD and local QEs, local QD and remote QD, local QEs and remote retrieve QEs, remote QD and remote normal QEs, remote QD and remote retrieve QEs, are all libpq connections, and they are chained. Any cancel/error that happened on any node will cancel the whole query.
+
+* How if a primary fails over to its mirror in the remote cluster is handled?
+
+Then the remote normal QEs and remote retrieve QEs will be forked from the mirrors' postmaster processes, nothing special.
