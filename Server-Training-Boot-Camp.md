@@ -291,7 +291,7 @@ Greenplum Server encompasses various components. Based on your area of focus fee
 
 
 # Writing Tests
-### Regress tests
+## Regress tests
 * Located in src/test/regress
 * Make change to sql/test.sql or input/test.out
   * E.g. @abs_srcdir@ (see struct replacements)
@@ -316,6 +316,7 @@ make && make install
   * ```bash
 for i in {1..10}; do    ./pg_regress --init-file=../regress/init_file --load-extension=gp_inject_fault <test name>; if [ $? -ne 0 ]; then    break; fi; done
 ```
+
 ## Isolation2 tests
 * located in src/test/isolation2
 * Very similar to regress tests
@@ -336,6 +337,7 @@ make & make install # inside src/test/isolation2
   * ```bash
 make installcheck
 ```
+
 ## Fault Injector tests
 * gp_inject_fault module used heavily to cover hard-to-traverse code paths
   * But can be manipulated programmatically
@@ -347,6 +349,7 @@ make installcheck
 * There are version differences between 5X and 6X+ fault injection
   * 5X needs slightly more work
   * Refer to a commit that added a fault-injector test for boilerplate: https://github.com/greenplum-db/gpdb/commit/5c18e4fbad4eaef67f42d0de0714a985396e18e9
+
 ## TAP tests
 * When will I need to touch one?
   * Are you changing WAL related code?
