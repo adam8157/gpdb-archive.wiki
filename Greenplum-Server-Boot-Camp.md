@@ -327,13 +327,13 @@ for i in {1..10}; do    ./pg_regress --init-file=../regress/init_file --load-e
   * ! (isolation2) vs \! (regress) for invoking external commands
   * Parser for isolation2 is very primitive so some psql style commands may not work.
 * Running tests:
-  * ```bash
+```bash
 make & make install # inside src/test/regress first
 make & make install # inside src/test/isolation2
 ./pg_isolation2_regress --init-file=../regress/init_file --init-file=init_file_isolation2 --load-extension=gp_inject_fault [test_names | --schedule = schedule]
 ```
 * Run everything:
-  * ```bash
+```bash
 make installcheck
 ```
 
