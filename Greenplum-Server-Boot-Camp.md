@@ -129,11 +129,6 @@ ulimit -c unlimited; mkdir /tmp/cores; sudo sh -c 'echo "/tmp/cores/core.%e.%p.%
 ulimit -c unlimited; mkdir /tmp/cores; sudo sh -c 'echo "/tmp/cores/core.%e.%p.%s" > /proc/sys/kernel/core_pattern'
 ```
 
-### References 
-* https://github.com/greenplum-db/gpdb/wiki/ORCA-Training-Boot-Camp#setting-up-your-development-environment)
-* https://github.com/greenplum-db/gpdb/blob/master/README.md
-* https://www.postgresql.org/docs/12/install-procedure.html
-
 ### Common Issues
 Additional PERL/Python settings may be necessary depending on the OS env.
 * Error 1
@@ -169,6 +164,10 @@ Solution: try to pip3 uninstall pg and do pip3 install pygresql
 ```
 Solution: this is due to different python versions being run on the master/segments. To get around this, try adding the desired python path to the shell rc file eg: add PATH=/usr/local/bin:$PATH to ~/.bashrc
 
+### References 
+* https://github.com/greenplum-db/gpdb/wiki/ORCA-Training-Boot-Camp#setting-up-your-development-environment)
+* https://github.com/greenplum-db/gpdb/blob/master/README.md
+* https://www.postgresql.org/docs/12/install-procedure.html
 
 
 # Familiarize with Server Components
