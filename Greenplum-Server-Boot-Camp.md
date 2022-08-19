@@ -305,16 +305,16 @@ Greenplum Server encompasses various components. Based on your area of focus fee
   * Use vimdiff <expected> <results> to update expected answer file
   * Smart diff (Refer: [atmsort.pl](http://atmsort.pl/), [gpdiff.pl](http://gpdiff.pl/))
 * Running one or more regress tests serially:
-  * ```bash
-make && make install
-./pg_regress --init-file=init_file --load-extension=gp_inject_fault first_test second_test …
-```
+    ```bash
+    make && make install
+    ./pg_regress --init-file=init_file --load-extension=gp_inject_fault first_test second_test …
+    ```
 * Running everything:
   * make installcheck
 * Small construct to repro flaky tests locally:
-  * ```bash
-for i in {1..10}; do    ./pg_regress --init-file=../regress/init_file --load-extension=gp_inject_fault <test name>; if [ $? -ne 0 ]; then    break; fi; done
-```
+   ```bash
+   for i in {1..10}; do    ./pg_regress --init-file=../regress/init_file --load-extension=gp_inject_fault <test name>; if [ $? -ne 0 ]; then    break; fi; done
+   ```
 
 ## Isolation2 tests
 * located in src/test/isolation2
