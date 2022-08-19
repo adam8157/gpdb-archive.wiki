@@ -315,7 +315,18 @@ Greenplum Server encompasses various components. Based on your area of focus fee
    ```bash
    for i in {1..10}; do    ./pg_regress --init-file=../regress/init_file --load-extension=gp_inject_fault <test name>; if [ $? -ne 0 ]; then    break; fi; done
    ```
-
+* UAO tests: Enable you to test the same cases for both AO and AOCO tables w/ just one file (input/uao_ddl|dml/test.source).
+  @amname@ is interpolated in these tests.
+  Please set:
+    ```
+    create schema test_testname_@amname@;
+    set default_table_access_method = @amname@;
+    SET search_path="$user",test_mytest_@amname@,public;
+    -- create objects like the following:
+    CREATE TABLE test_mytesttable@amname@(i int, j int DEFAULT 2) WITH (appendonly=true) DISTRIBUTED BY (j);
+    ...
+    ```
+And then add them to the schedule as follows: `test: uao_dml|ddl/testname_row` and `test: uao_dml|ddl/testname_column`
 ## Isolation2 tests
 * located in src/test/isolation2
 * Very similar to regress tests
