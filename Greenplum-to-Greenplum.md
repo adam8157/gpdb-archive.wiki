@@ -60,7 +60,6 @@ The workflow of a gp2gp join, `SELECT * FROM t1, t2 WHERE t1.c1=t2.c1`, t1 is a 
 
 2. Implement an extension, based on FDW and the postgres_fdw extension, which retrieves data from other Greenplum clusters via the interface mentioned above.
 
-
 ### The extension design
 
 #### FDW and postgres_fdw
