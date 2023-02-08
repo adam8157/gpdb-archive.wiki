@@ -18,11 +18,11 @@ git fetch upstream
 ### Merging
 
 While merging is straightforward, make sure the merge repo is rebased on top of the current Greenplum
-master to make it easier to push the changes back.
+main to make it easier to push the changes back.
 ```
-git remote add gpdbmaster git@github.com:greenplum-db/gpdb.git
-git fetch gpdbmaster
-git rebase gpdbmaster/master
+git remote add gpdbmain git@github.com:greenplum-db/gpdb.git
+git fetch gpdbmain
+git rebase gpdbmain/main
 git checkout -b iteration_<n>
 git merge -Xpatience <sha1 of commit for iteration>
 ```
@@ -44,29 +44,29 @@ deleted by us:   src/interfaces/libpq/.cvsignore
 # Updating the Iteration branch with concurrent GPDB changes
 
 ```
-git merge origin/master
+git merge origin/main
 ```
 
 This creates a merge commit in the iteration branch, and will probably introduce new merge conflicts. You can fix them on the spot if they're not too difficult, or commit the merge conflict markers again and fix later.
 
 
-# Squashing the changes, for integrating into the master branch
+# Squashing the changes, for integrating into the main branch
 
 If `iteration_1` is the iteration branch you're working on:
 
 ```
-git checkout origin/master -b iteration_1_rebased
+git checkout origin/main -b iteration_1_rebased
 git merge <postgres commit id> # This is the PostgreSQL commit ID we're merging with.
 git reset iteration_1 .
 git checkout .
 git commit # Write a commit message for the merge commit, summarizing the changes.
 ```
 
-Push the commit to a forked gpdb repo and then create a PR on Github for review, but finally, you can not depend on the 'squash' or 'rebase' button of the PR to push, instead push the code into gpdb master directly.
+Push the commit to a forked gpdb repo and then create a PR on Github for review, but finally, you can not depend on the 'squash' or 'rebase' button of the PR to push, instead push the code into gpdb main directly.
 
 ```
-git push gpdbmaster iteration_1_rebased:master
+git push gpdbmain iteration_1_rebased:main
 ``` 
 
-Note: it's important that the iteration branch is up-to-date with GPDB master before doing this. Follow the "Updating the Iteration branch with concurrent GPDB changes" instructions to do that.
+Note: it's important that the iteration branch is up-to-date with GPDB main before doing this. Follow the "Updating the Iteration branch with concurrent GPDB changes" instructions to do that.
 
