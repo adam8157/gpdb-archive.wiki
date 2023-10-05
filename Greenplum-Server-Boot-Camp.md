@@ -58,7 +58,7 @@ git checkout 6X_STABLE
   ```bash
   # To enable debug and assert symbols: (If you want to attach to the database processes and step through the code)
   cd ~/workspace/gpdb
-  ./configure --prefix=/usr/local/gpdb<version> --with-python --disable-orca -enable-cassert --enable-debug --enable-depend --enable-tap-tests --without-zstd --disable-gpfdist --disable-gpcloudCFLAGS='-fno-omit-frame-pointer -O0 -pthread -g -g3'
+  ./configure --prefix=/usr/local/gpdb<version> --with-python --disable-orca -enable-cassert --enable-debug --enable-depend --enable-tap-tests --without-zstd --disable-gpfdist --disable-gpcloud CFLAGS='-fno-omit-frame-pointer -O0 -pthread -g -g3'
 
   ./configure --with-perl --with-python --prefix=/usr/local/gpdb --without-zstd --disable-gpfdist --disable-gpcloud --enable-debug --enable-cassert
   ```
