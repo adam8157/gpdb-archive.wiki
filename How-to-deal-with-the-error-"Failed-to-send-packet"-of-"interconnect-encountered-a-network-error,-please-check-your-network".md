@@ -57,3 +57,5 @@ Another small probability reason is code bug: one specific query hangs each time
 Please open a new issue with:
 * the query
 * pstack of all hung QD/QEs
+* provide master and segment logs with `set gp_log_interconnect to debug; set log_min_messages to debug5;`
+
