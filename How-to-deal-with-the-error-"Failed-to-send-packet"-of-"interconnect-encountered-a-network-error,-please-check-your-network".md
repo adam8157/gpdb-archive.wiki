@@ -10,7 +10,7 @@ DETAIL:  Failed to send packet (seq xx) to 192.168.1.2:12345 (pid xxxx cid -1) a
 means 192.168.1.1:6000 --failed--> 192.168.1.2:12345
 
 ### Solution
-Here are the 2 most likely reasons: 
+Here are the three most likely reasons: 
 
 #### MTU setting
 The default UDP package size of GP is 8192 (GUC: gp_max_packet_size), some router/switcher may drop all packages which bigger than it. It causes all queries to fail continuously.
@@ -43,12 +43,32 @@ Please contact your network admin to fix it if you find the packet drop rate is 
 [  5]   3.00-4.00   sec   109 MBytes   912 Mbits/sec  0.003 ms  1349/15269 (8.8%)
 ```
 
-And one possible solution: adjust the network parmaters
+And one possible solution: adjust the network parameters
 ```
 net.core.rmem_default = 25165824
 net.core.rmem_max = 33554432
 net.ipv4.tcp_rmem = 16777216   25165824       33554432
 net.ipv4.udp_rmem_min = 16777216
+```
+
+#### Used some blocked ports
+In this scenario, query still has random failure.
+
+But it has a typical characteristic: **all seg field** of the error message are "seg1"
+```
+"Failed to send packet (seq 1) to x.x.x.x:4791, ....
+```
+This means that even the first packet wasn't sent successfully. Therefore, this is unlikely to be caused by packet loss (#2).
+
+Please "grep+awk" the destination port of the error messages, if most of them are special one: like 4791 in the previous message. It's possible these ports have been blocked in your network. Using "nc" or other tools to confirm it (listen on these ports, and connect in other host using UDP).
+
+Solution: adjust the network parameters to ignore these ports
+```
+// a proper range
+net.ipv4.ip_local_port_range = 10000	65535
+
+// for special ones
+net.ipv4.ip_local_reserved_ports = xxxx
 ```
 
 ### Other
