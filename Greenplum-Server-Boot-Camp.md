@@ -13,24 +13,24 @@ cd ~/workspace
 git clone git@github.com:greenplum-db/gpdb
 ```
 
-### Create a fork for Greenplum Repository
+~### Create a fork for Greenplum Repository~(No longer needed)
 
-* Refer [How to fork](https://docs.github.com/en/get-started/quickstart/fork-a-repo)
-* Every developer
-  * Works on their own fork of Greenplum Repository
-  * Creates branch on their own fork
-  * Pushes to their own branch
-  * Creates a PR against `greenplum-db/gpdb` for review
-  * After PR is approved, merges the code to `greenplum-db/gpdb`
+~* Refer [How to fork](https://docs.github.com/en/get-started/quickstart/fork-a-repo)~
+~* Every developer~
+  ~* Works on their own fork of Greenplum Repository~
+  ~* Creates branch on their own fork~
+  ~* Pushes to their own branch~
+  ~* Creates a PR against `greenplum-db/gpdb` for review~
+  ~* After PR is approved, merges the code to `greenplum-db/gpdb`~
 
-### Add the remote to your repo
+~### Add the remote to your repo~
 
-```bash
-cd ~/workspace/gpdb
-git remote add <some-name> git@github.com:<your-github-userid>/gpdb
-# Verify the remote to your repo has been added
-git remote -v
-```
+~```bash~
+~cd ~/workspace/gpdb~
+~git remote add <some-name> git@github.com:<your-github-userid>/gpdb~
+~# Verify the remote to your repo has been added~
+~git remote -v~
+~```~
 
 ### ALL THE EXAMPLES BELOW ARE ON THE BRANCH 6X_STABLE
 
